@@ -65,6 +65,12 @@ body{overflow-x:hidden}
 .sv:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .go.alt{background:var(--panel);color:var(--ink)}
 .levels{display:flex;flex-direction:column;gap:6px;width:min(100%,330px)}
+.chars{display:flex;gap:6px;width:min(100%,330px)}
+.chr{all:unset;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;background:var(--panel);border:2px solid var(--line);font-family:var(--pix);font-size:10px}
+.chr canvas{width:48px;height:56px;image-rendering:pixelated}
+.chr small{font-family:var(--ui);font-size:9px;color:var(--dim);text-align:center}
+.chr.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.chr:focus-visible{outline:2px solid var(--accent)}
 .lv{all:unset;cursor:pointer;display:grid;grid-template-columns:auto 1fr;gap:1px 10px;align-items:baseline;text-align:left;padding:6px 10px;background:var(--panel);border:2px solid var(--ink)}
 .lv b{font-family:var(--pix);font-weight:400;font-size:10px;color:var(--accent);grid-row:span 2}
 .lv span{font-size:13px}
@@ -168,6 +174,21 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 .breakmode .tray{visibility:hidden}
 .keys{margin:0;color:var(--dim);font-size:12px;text-align:center}
 @media (hover:hover) and (pointer:fine){ .pad{display:none} }
+/* wide screens: game on the left, tickets / to do / stock in a side column */
+@media (min-width:880px) and (min-aspect-ratio:5/4){
+  .wrap{max-width:1600px;display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,24vw,360px);grid-template-rows:auto auto auto 1fr auto;column-gap:12px;row-gap:6px}
+  .hud{grid-column:1/-1;grid-row:1}
+  .screen{grid-column:1;grid-row:2}
+  .msgbar{grid-column:1;grid-row:3}
+  .tray{grid-column:2;grid-row:2/5;display:flex;flex-direction:column;gap:6px;min-height:0}
+  .tray section{height:auto}
+  .tray section.split{flex:1;flex-direction:column;min-height:0}
+  .split .col{flex:1;min-height:0}
+  .split .col+.col{border-left:0;padding-left:0;border-top:2px solid var(--line);padding-top:6px}
+  .tickets{font-size:12px;gap:3px}
+  .tray .stock{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .keys{grid-column:1/-1;grid-row:5;margin:0}
+}
 @media (hover:none),(pointer:coarse){ .keys{display:none} }
 @media (max-width:420px){ h1{font-size:12px} .stock{gap:3px 6px} }
 @media (prefers-reduced-motion:reduce){ .more{animation:none} }
@@ -709,7 +730,14 @@ const HAIR=['#1d1f24','#4a2f1d','#8a5a2b','#d9b25e','#b5462e','#6b6f78'];
 const PANTS=['#2f3b55','#3a3d45','#5b4a3a','#2b2d33','#6d7b8a','#4d5a3a'];
 const SHIRTS=[['#d6453d','Red'],['#3f7fd6','Blue'],['#e7b93a','Yellow'],['#3aa36b','Green'],['#8e5bd0','Purple'],['#ee8a3a','Orange'],['#e9e4da','White'],['#e46aa6','Pink']];
 const CAPS=['#26282e','#3f7fd6','#d6453d','#2f6b4f','#e9e4da'];
-const STAFF={skin:'#e0ac85',hair:'#2b1d14',shirt:'#3d7a4a',pants:'#3a4a63',cap:'#1d1f24',flannel:true};
+const CHARS=[
+  {name:'ME',tag:'Cap & flannel',look:{skin:'#e0ac85',hair:'#2b1d14',shirt:'#3d7a4a',pants:'#3a4a63',cap:'#1d1f24',flannel:true,stripe:'#1f3f27'}},
+  {name:'NEW KID',tag:'Long hair, red plaid',look:{skin:'#efc29a',hair:'#d4a95a',shirt:'#a8382f',pants:'#3a4a63',cap:null,flannel:true,stripe:'#4a1512',longHair:true}},
+  {name:'OG',tag:'Beanie & hoodie',look:{skin:'#8d5a3b',hair:'#1d1f24',shirt:'#d6a23a',pants:'#26282e',cap:'#7a2b3a',beanie:true,hoodie:true,longHair:true}}];
+const STAFF={};
+function readChar(){try{const v=+localStorage.getItem('atlas-shift-char');return v>=0&&v<CHARS.length?v:0;}catch(_){return 0;}}
+function applyChar(i){Object.keys(STAFF).forEach(k=>delete STAFF[k]);Object.assign(STAFF,CHARS[i].look);try{localStorage.setItem('atlas-shift-char',String(i));}catch(_){}}
+applyChar(readChar());
 
 function drawPerson(c,x,y,lk,dir,frame,moving){
   const ox=Math.round(x)-6,oy=Math.round(y)-16;
@@ -729,13 +757,17 @@ function drawPerson(c,x,y,lk,dir,frame,moving){
   R(c,ox+1,oy+11,1,1,lk.skin);R(c,ox+10,oy+11,1,1,lk.skin);
   }
   if(lk.staff&&dir!=='up'){R(c,ox+4,oy+8,4,1,'#00aeef');}
-  if(lk.flannel){const d2='#1f3f27';R(c,ox+4,oy+7,1,5,d2);R(c,ox+7,oy+7,1,5,d2);R(c,ox+2,oy+9,8,1,d2);R(c,ox+1,oy+9,1,1,d2);R(c,ox+10,oy+9,1,1,d2);R(c,ox+3,oy+7,6,1,'rgba(255,255,255,.12)');R(c,ox+2,oy+11,8,1,'rgba(0,0,0,.2)');}
+  if(lk.hoodie){if(dir==='up')R(c,ox+3,oy+6,6,2,'rgba(0,0,0,.22)');else{R(c,ox+4,oy+10,4,2,'rgba(0,0,0,.18)');R(c,ox+4,oy+7,1,2,'#f1ede4');R(c,ox+7,oy+7,1,2,'#f1ede4');}}
+  if(lk.flannel){const d2=lk.stripe||'#1f3f27';R(c,ox+4,oy+7,1,5,d2);R(c,ox+7,oy+7,1,5,d2);R(c,ox+2,oy+9,8,1,d2);R(c,ox+1,oy+9,1,1,d2);R(c,ox+10,oy+9,1,1,d2);R(c,ox+3,oy+7,6,1,'rgba(255,255,255,.12)');R(c,ox+2,oy+11,8,1,'rgba(0,0,0,.2)');}
   R(c,ox+2,oy,8,7,lk.skin);
   if(dir==='up')R(c,ox+2,oy,8,6,lk.hair);
   else{R(c,ox+2,oy,8,2,lk.hair);R(c,ox+2,oy+2,1,2,lk.hair);R(c,ox+9,oy+2,1,2,lk.hair);
     if(dir==='left')R(c,ox+9,oy+2,1,3,lk.hair);
     if(dir==='right')R(c,ox+2,oy+2,1,3,lk.hair);}
-  if(lk.cap){R(c,ox+2,oy-1,8,3,lk.cap);
+  if(lk.longHair){if(dir==='up')R(c,ox+2,oy+5,8,3,lk.hair);else if(dir==='down'){R(c,ox+1,oy+2,1,6,lk.hair);R(c,ox+10,oy+2,1,6,lk.hair);R(c,ox+2,oy+4,1,3,lk.hair);R(c,ox+9,oy+4,1,3,lk.hair);}
+    else if(dir==='left'){R(c,ox+9,oy+2,2,6,lk.hair);R(c,ox+8,oy+5,1,2,lk.hair);}else{R(c,ox+1,oy+2,2,6,lk.hair);R(c,ox+3,oy+5,1,2,lk.hair);}}
+  if(lk.cap&&lk.beanie){R(c,ox+2,oy-2,8,4,lk.cap);R(c,ox+3,oy-3,6,1,lk.cap);R(c,ox+2,oy+1,8,1,'rgba(0,0,0,.25)');}
+  else if(lk.cap){R(c,ox+2,oy-1,8,3,lk.cap);
     if(dir==='down')R(c,ox+2,oy+2,8,1,lk.cap);
     if(dir==='left')R(c,ox,oy+1,3,1,lk.cap);
     if(dir==='right')R(c,ox+9,oy+1,3,1,lk.cap);}
@@ -2667,7 +2699,7 @@ function skLine(x0,y0,x1,y1,col,w){const n=Math.max(1,Math.round(Math.max(Math.a
   for(let i=0;i<=n;i++)R(ctx,Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),w,w,col);}
 function schoolSkater(bx,by,B){
   // Dogtown style: low and hunched, hair in the wind, hand dragging through the carves
-  const S=STAFF,shoe='#f1ede4',gnd=B.g||0,air=B.h>gnd+.02&&!B.grind,t=performance.now()/1000;
+  const S=STAFF,shoe='#1d1f24',gnd=B.g||0,air=B.h>gnd+.02&&!B.grind,t=performance.now()/1000;
   const ph=Math.floor((B.trickT||0)*26)%3,flip=B.trick&&/flip/i.test(B.trick),spin=B.trick&&!flip;
   const carve=!air&&!B.grind&&B.bail<=0&&Math.abs(B.vx)>3?Math.sign(B.vx):0,deep=carve&&Math.abs(B.vx)>7;
   const lift=air?2:0,bY=by-lift;
@@ -2680,7 +2712,7 @@ function schoolSkater(bx,by,B){
     R(ctx,bx-6,bY+1,12,1,'#9aa0aa');R(ctx,bx-7,bY+1-up[0],2,3,'#e8c07a');R(ctx,bx+5,bY+1-up[1],2,3,'#e8c07a');R(ctx,bx-7,bY+3-up[0],2,1,'#b8934f');R(ctx,bx+5,bY+3-up[1],2,1,'#b8934f');}
   const fy=bY-(flip&&ph===2?2:0),cr=air?4:B.grind?3:deep?6:carve?5:4,lx=carve*3;
   // feet
-  R(ctx,bx-6,fy-4,5,2,shoe);R(ctx,bx-6,fy-4,5,1,'#ffffff');R(ctx,bx+2,fy-7,5,2,shoe);R(ctx,bx+2,fy-7,5,1,'#ffffff');
+  R(ctx,bx-6,fy-4,5,2,shoe);R(ctx,bx-6,fy-3,5,1,'#f1ede4');R(ctx,bx+2,fy-7,5,2,shoe);R(ctx,bx+2,fy-6,5,1,'#f1ede4');
   const hx=bx-1+lx,hy=fy-13+cr,J=S.pants,Jd='rgba(0,0,0,.22)';
   // back arm (behind the body)
   let bh;
@@ -2693,12 +2725,16 @@ function schoolSkater(bx,by,B){
   // hunched torso, leaning forward over the knees
   const fw=carve?carve*2:1,tx=hx+fw,ty=hy;
   R(ctx,tx-4,ty-7,8,7,S.shirt);R(ctx,tx-1,ty-10,8,4,S.shirt);R(ctx,tx+3,ty-11,5,2,S.shirt);R(ctx,tx-4,ty-8,1,8,'rgba(0,0,0,.25)');R(ctx,tx-4,ty-1,8,1,'rgba(0,0,0,.25)');
-  if(S.flannel){for(let i=-3;i<6;i+=3)R(ctx,tx+i,ty-11,1,11,'rgba(0,0,0,.2)');R(ctx,tx-4,ty-7,10,1,'rgba(0,0,0,.2)');R(ctx,tx-4,ty-4,10,1,'rgba(0,0,0,.2)');}
+  if(S.hoodie){R(ctx,tx-4,ty-10,3,3,'rgba(0,0,0,.2)');R(ctx,tx+1,ty-4,4,2,'rgba(0,0,0,.18)');}
+  if(S.flannel){const d2=S.stripe||'#1f3f27';for(let i=-2;i<6;i+=3)R(ctx,tx+i,ty-10,1,10,d2);R(ctx,tx-4,ty-6,8,1,d2);R(ctx,tx-1,ty-9,8,1,d2);R(ctx,tx-3,ty-7,6,1,'rgba(255,255,255,.12)');}
+  R(ctx,tx+3,ty-6,2,1,'#00aeef');
   R(ctx,tx-3,ty,6,2,J);
   // head pushed forward, long hair streaming back in the wind
   const hdx=tx+6,hdy=ty-15,fl=Math.round(Math.sin(t*14)),fl2=Math.round(Math.sin(t*11+1));
   R(ctx,hdx-3,hdy,6,6,S.hair);R(ctx,hdx,hdy+1,3,4,S.skin);R(ctx,hdx+3,hdy+2,1,1,S.skin);R(ctx,hdx+1,hdy+2,1,1,'#1d1f24');R(ctx,hdx,hdy+4,2,1,'rgba(0,0,0,.25)');
-  R(ctx,hdx-6,hdy+1+fl,4,2,S.hair);R(ctx,hdx-9,hdy+2+fl2,4,1,S.hair);R(ctx,hdx-7,hdy+3,3,2,S.hair);R(ctx,hdx-10,hdy+4+fl,3,1,S.hair);R(ctx,hdx-2,hdy-1,5,1,S.hair);
+  if(S.longHair){R(ctx,hdx-6,hdy+1+fl,4,2,S.hair);R(ctx,hdx-9,hdy+2+fl2,4,1,S.hair);R(ctx,hdx-7,hdy+3,3,2,S.hair);R(ctx,hdx-10,hdy+4+fl,3,1,S.hair);R(ctx,hdx-4,hdy+5,3,3,S.hair);R(ctx,hdx-6,hdy+6+fl2,2,2,S.hair);}else{R(ctx,hdx-4,hdy+1,2,3,S.hair);R(ctx,hdx-5,hdy+2+fl,1,1,S.hair);}
+  if(S.cap&&S.beanie){R(ctx,hdx-3,hdy-3,7,4,S.cap);R(ctx,hdx-2,hdy-4,5,1,S.cap);R(ctx,hdx-3,hdy,7,1,'rgba(0,0,0,.25)');}
+  else if(S.cap){R(ctx,hdx-3,hdy-2,7,3,S.cap);R(ctx,hdx+3,hdy,3,1,S.cap);R(ctx,hdx-2,hdy-2,4,1,'#3a3d45');}else R(ctx,hdx-2,hdy-1,5,1,S.hair);
   R(ctx,hdx-1,hdy+6,3,1,S.skin);
   // front arm: drags the ground on a carve, otherwise loose and low
   let fh;
@@ -2876,7 +2912,7 @@ function devCode(){
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ok();if(e.key==='Escape')renderTitle();});
   $('devOk').addEventListener('click',ok);$('devCancel').addEventListener('click',()=>renderTitle());setTimeout(()=>inp.focus(),30);}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v80';
+const GAME_VERSION='v84';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
@@ -2889,6 +2925,7 @@ function renderTitle(){
   if(!ageOK())return renderAgeGate();
   const dev=readDev(),done=readDone(),un=dev||done?LEVELS.length:readUnlocked();
   overlay.innerHTML=`<h2>SALTA <span>SHIFT</span></h2><p>Work the floor at Salta. Hit the sales goal, or make it to 7 PM with 3 stars, to unlock the next day.</p>
+    <div class="chars">${CHARS.map((C,i)=>`<button class="chr${i===readChar()?' on':''}" data-c="${i}" aria-label="Play as ${C.name}"><canvas width="24" height="28"></canvas>${C.name}<small>${C.tag}</small></button>`).join('')}</div>
     <div class="levels">${LEVELS.map(L=>`<button class="lv" data-l="${L.n}"${L.n>un?' disabled':''}><b>DAY ${L.n}</b><span>${L.name}</span><small>${L.n>un?'Locked':`Goal $${L.target} · ${L.goal}`}</small></button>`).join('')}</div>
     ${dev||done?'<button class="go alt" id="devBreak">BONUS: STREET RUN</button><button class="go alt" id="devSchool">BONUS: SCHOOLYARD</button>':''}
     <button class="go alt" id="loadTitle">LOAD SAVE</button>
@@ -2897,6 +2934,9 @@ function renderTitle(){
   if($('devBreak'))$('devBreak').addEventListener('click',()=>startBreak(null,'street'));
   if($('devSchool'))$('devSchool').addEventListener('click',()=>startBreak(null,'school'));
   overlay.querySelectorAll('.lv').forEach(b=>b.addEventListener('click',()=>startShift(+b.dataset.l)));
+  overlay.querySelectorAll('.chr').forEach(b=>{const i=+b.dataset.c,c2=b.querySelector('canvas').getContext('2d'),lk=Object.assign({},CHARS[i].look);
+    c2.imageSmoothingEnabled=false;drawPerson(c2,12,24,lk,'down',0,false);
+    b.addEventListener('click',()=>{applyChar(i);overlay.querySelectorAll('.chr').forEach(x=>x.classList.toggle('on',x===b));try{sfx.grab();}catch(_){}});});
   $('loadTitle').addEventListener('click',openLoad);
   showBest();ui='title';overlay.hidden=false;
 }
@@ -3490,6 +3530,13 @@ try{document.fonts&&document.fonts.ready.then(()=>fitHud());}catch(_){}
 addEventListener('resize',()=>setTimeout(fitHud,60));
 function fit(){
   const cs=getComputedStyle(wrapEl),gap=parseFloat(cs.rowGap)||0;
+  if(cs.display==='grid'){const tray=document.querySelector('.tray'),hud=document.querySelector('.hud'),mb=$('msgbar'),keys=document.querySelector('.keys');
+    const kh=keys&&getComputedStyle(keys).display!=='none'?keys.offsetHeight+gap:0;
+    const availH=wrapEl.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-hud.offsetHeight-mb.offsetHeight-kh-gap*3;
+    const colW=wrapEl.clientWidth-tray.offsetWidth-(parseFloat(cs.columnGap)||0);
+    const size=Math.floor(Math.max(180,Math.min(availH,colW)));
+    screenEl.style.width=screenEl.style.height=size+'px';screenEl.style.margin='0';screenEl.style.marginLeft=Math.round((colW-size)/2)+'px';
+    mb.style.width=size+'px';mb.style.marginLeft=screenEl.style.marginLeft;return;}
   let used=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom),n=0;
   for(const el of wrapEl.children){if(el===screenEl||getComputedStyle(el).display==='none')continue;used+=el.offsetHeight;n++;}
   used+=gap*n;
