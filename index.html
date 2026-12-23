@@ -2352,23 +2352,29 @@ let TUT=null;
 function tutLoad(){if(TUT)return TUT;try{TUT=JSON.parse(localStorage.getItem('atlas-shift-tut')||'{}')||{};}catch(_){TUT={};}return TUT;}
 function tutDone(k){const t=tutLoad();if(t[k])return;t[k]=1;try{localStorage.setItem('atlas-shift-tut',JSON.stringify(t));}catch(_){}}
 function tileRect(ch){for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(FLOOR_MAP[r][c]===ch)return {x:c*T,y:r*T,w:T,h:T};return null;}
+function shelfHint(){const p=G.player;
+  const c=G.customers.filter(c=>c.state==='wait'&&c.asked&&stillNeeds(c).some(k=>!G.hands.includes(k))).sort((a,b)=>a.patience-b.patience)[0];if(!c)return null;
+  const k=stillNeeds(c).find(k=>!G.hands.includes(k)),it=ITEMS[k],sec=it.parts?'decks':it.section;
+  const near=list=>{let best=null,bd=1e9;list.forEach(([cc,r])=>{const d=Math.hypot(cc*T+8-p.x,r*T+8-p.y);if(d<bd){bd=d;best={x:cc*T,y:r*T,w:T,h:T};}});return best;};
+  const out=G.stock&&G.stock[sec]<=0,L=[];
+  if(G.map==='stock'){if(!out)return null;for(let r=0;r<ROWS;r++)for(let cc=0;cc<COLS;cc++){const ch=STOCK_MAP[r][cc];if(STATIONS[ch]){const sp=stockSpot(cc,r);if(sp&&sp.sec===sec&&(sec!=='shoes'||!it.brand||sp.brand===it.brand))L.push([cc,r]);}}return near(L);}
+  if(out){const d=tileRect('K');return d;}
+  for(let r=0;r<ROWS;r++)for(let cc=0;cc<COLS;cc++)if(tileSec(FLOOR_MAP[r][cc],cc)===sec)L.push([cc,r]);
+  return near(L);}
 function tutTarget(){
-  if(!G||G.level!==1||G.map!=='floor'||ui!=='play')return null;const t=tutLoad(),p=G.player;
+  if(!G||G.level>2||ui!=='play')return null;const t=tutLoad();
   if(G.customers.some(c=>c.asked&&c.req&&c.req.length))tutDone('help');
   if(G.hands.length)tutDone('grab');
   if(G.customers.some(c=>c.got&&c.got.length)||G.served>0)tutDone('give');
   if(G.served>0)tutDone('ring');
   if((G.cleaned||0)>0)tutDone('clean');
-  const cust=c=>({x:Math.round(c.x)-8,y:Math.round(c.y)-21,w:16,h:23});
-  if(!t.phone&&G.phone&&G.phone.ring>0){const r=tileRect('g');if(r)return r;}
-  if(!t.ring&&G.queue.length&&!G.queue[0].path.length){const r=tileRect('R');if(r)return r;}
-  if(!t.give&&G.hands.length){const c=G.customers.find(c=>c.state==='wait'&&c.asked&&stillNeeds(c).some(k=>G.hands.includes(k)));if(c)return cust(c);}
-  if(!t.grab&&!G.hands.length){const c=G.customers.find(c=>c.state==='wait'&&c.asked&&stillNeeds(c).length);
-    if(c){const it=ITEMS[stillNeeds(c)[0]],sec=it.parts?'decks':it.section;let best=null,bd=1e9;
-      for(let r=0;r<ROWS;r++)for(let cc=0;cc<COLS;cc++){if(tileSec(FLOOR_MAP[r][cc],cc)!==sec)continue;const d=Math.hypot(cc*T+8-p.x,r*T+8-p.y);if(d<bd){bd=d;best={x:cc*T,y:r*T,w:T,h:T};}}
-      if(best)return best;}}
-  if(!t.help){const c=G.customers.find(c=>c.state==='wait'&&!c.asked&&c.req&&c.req.length);if(c)return cust(c);}
-  if(!t.clean&&(G.messes||[]).length){const m=G.messes[0];return {x:m.c*T,y:m.r*T,w:T,h:T};}
+  const cust=c=>({x:Math.round(c.x)-8,y:Math.round(c.y)-21,w:16,h:23}),first=G.level===1&&G.map==='floor';
+  if(first&&!t.phone&&G.phone&&G.phone.ring>0){const r=tileRect('g');if(r)return r;}
+  if(first&&!t.ring&&G.queue.length&&!G.queue[0].path.length){const r=tileRect('R');if(r)return r;}
+  if(first&&!t.give&&G.hands.length){const c=G.customers.find(c=>c.state==='wait'&&c.asked&&stillNeeds(c).some(k=>G.hands.includes(k)));if(c)return cust(c);}
+  const sh=shelfHint();if(sh)return sh;
+  if(first&&!t.help){const c=G.customers.find(c=>c.state==='wait'&&!c.asked&&c.req&&c.req.length);if(c)return cust(c);}
+  if(first&&!t.clean&&(G.messes||[]).length){const m=G.messes[0];return {x:m.c*T,y:m.r*T,w:T,h:T};}
   return null;}
 function drawTutor(){const tg=tutTarget();if(!tg)return;glow(tg.x,tg.y,tg.w,tg.h,'#f2c14e');
   const b=Math.round(Math.abs(Math.sin(performance.now()/180))*3),ax=Math.round(tg.x+tg.w/2),ay=Math.max(1,tg.y-8-b);
@@ -2917,7 +2923,7 @@ function devCode(){
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ok();if(e.key==='Escape')renderTitle();});
   $('devOk').addEventListener('click',ok);$('devCancel').addEventListener('click',()=>renderTitle());setTimeout(()=>inp.focus(),30);}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v87';
+const GAME_VERSION='v88';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
