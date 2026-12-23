@@ -68,6 +68,7 @@ body{overflow-x:hidden}
 #overlay p.rules{margin:2px 0 10px;line-height:1.6;text-align:center;flex:none;align-self:stretch;max-width:none}
 .rules span{display:block;white-space:nowrap}
 .rules b{color:var(--gold);font-weight:inherit}
+.csel{font-family:var(--pix);font-size:10px;letter-spacing:1px;color:var(--accent);margin:0 0 4px}
 .chars{display:flex;gap:6px;width:min(100%,330px)}
 .chr{all:unset;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;background:var(--panel);border:2px solid var(--line);font-family:var(--pix);font-size:10px}
 .chr canvas{width:48px;height:56px;image-rendering:pixelated}
@@ -75,7 +76,8 @@ body{overflow-x:hidden}
 .chr.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
 .chr:focus-visible{outline:2px solid var(--accent)}
 .lv{all:unset;cursor:pointer;display:grid;grid-template-columns:auto 1fr;gap:1px 10px;align-items:baseline;text-align:left;padding:6px 10px;background:var(--panel);border:2px solid var(--ink)}
-.lv b{font-family:var(--pix);font-weight:400;font-size:10px;color:var(--accent);grid-row:span 2}
+.lv b{font-family:var(--pix);font-weight:400;font-size:10px;color:var(--accent);grid-row:span 3}
+.lv i{grid-column:2;font-style:normal;font-size:10px;line-height:1.3;color:var(--gold)}
 .lv span{font-size:13px}
 .lv small{font-size:11px;color:var(--dim);line-height:1.25}
 .lv[disabled]{opacity:.45;cursor:default;border-color:var(--line)}
@@ -2879,7 +2881,7 @@ function frame(now){
   if(ui==='dialog'&&dlg){const L=dlg.lines[0];if(dlg.shown<L.text.length){const before=Math.floor(dlg.shown);dlg.shown=Math.min(L.text.length,dlg.shown+dt*55);if(Math.floor(dlg.shown)!==before)renderBox();}}
   if(ui==='play'&&!G.over)update(dt);
   if(toastT>0){toastT-=dt;if(toastT<=0)toastEl.hidden=true;}
-  if(ui==='break'){updateBreak(dt);renderBreak();}else if(PT){if(ui==='party')updateParty(dt);renderParty();}else{render();updateHud();}
+  if(ui==='break'){updateBreak(dt);renderBreak();}else if(PT&&ui!=='title'&&ui!=='play'){if(ui==='party')updateParty(dt);renderParty();}else{render();updateHud();}
   requestAnimationFrame(frame);
 }
 
@@ -2915,7 +2917,7 @@ function devCode(){
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ok();if(e.key==='Escape')renderTitle();});
   $('devOk').addEventListener('click',ok);$('devCancel').addEventListener('click',()=>renderTitle());setTimeout(()=>inp.focus(),30);}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v85';
+const GAME_VERSION='v86';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
@@ -2924,12 +2926,20 @@ function renderAgeGate(){
   $('age18').addEventListener('click',()=>{try{localStorage.setItem('atlas-shift-age','18')}catch(_){}explicitOn=true;try{localStorage.setItem('atlas-shift-explicit','1')}catch(_){}applyExplicit();renderTitle();});
   $('ageClean').addEventListener('click',()=>{try{localStorage.setItem('atlas-shift-age','clean')}catch(_){}explicitOn=false;try{localStorage.setItem('atlas-shift-explicit','0')}catch(_){}applyExplicit();renderTitle();});
 }
+function newProducts(n){const out=[];
+  const decks=DECK_BRANDS.filter(b=>Object.keys(ITEMS).some(k=>ITEMS[k].dbrand===b.id&&ITEMS[k].day===n)).map(b=>b.name);if(decks.length)out.push(decks.join(', ')+' decks');
+  const shoes=BRANDS.filter(b=>b.day===n&&n>1).map(b=>b.name);if(shoes.length)out.push(shoes.join(' & ')+' shoes');
+  if(ART.some(a=>ITEMS[a.k].day===n))out.push('Art show pieces');
+  Object.keys(ITEMS).filter(k=>ITEMS[k].day===n&&!ITEMS[k].dbrand&&ITEMS[k].section!=='art').forEach(k=>out.push(ITEMS[k].label));
+  return out;}
 function renderTitle(){
+  clearParty();
   if(!ageOK())return renderAgeGate();
   const dev=readDev(),done=readDone(),un=dev||done?LEVELS.length:readUnlocked();
   overlay.innerHTML=`<h2>SALTA <span>SHIFT</span></h2><p class="rules"><span>Run the shop. Hit the <b>sales goal</b>,</span><span>or make it to <b>7 PM</b> with at least <b>3 stars</b>,</span><span>to unlock the next day.</span></p>
+    <div class="csel">CHARACTER SELECT</div>
     <div class="chars">${CHARS.map((C,i)=>`<button class="chr${i===readChar()?' on':''}" data-c="${i}" aria-label="Play as ${C.name}"><canvas width="24" height="28"></canvas>${C.name}<small>${C.tag}</small></button>`).join('')}</div>
-    <div class="levels">${LEVELS.map(L=>`<button class="lv" data-l="${L.n}"${L.n>un?' disabled':''}><b>DAY ${L.n}</b><span>${L.name}</span><small>${L.n>un?'Locked':`Goal $${L.target} · ${L.goal}`}</small></button>`).join('')}</div>
+    <div class="levels">${LEVELS.map(L=>`<button class="lv" data-l="${L.n}"${L.n>un?' disabled':''}><b>DAY ${L.n}</b><span>${L.name}</span><small>${L.n>un?'Locked':`Goal $${L.target} · ${L.goal}`}</small>${L.n>un&&newProducts(L.n).length?`<i>New products: ${newProducts(L.n).join(' · ')}</i>`:''}</button>`).join('')}</div>
     ${dev||done?'<button class="go alt" id="devBreak">BONUS: STREET RUN</button><button class="go alt" id="devSchool">BONUS: SCHOOLYARD</button>':''}
     <button class="go alt" id="loadTitle">LOAD SAVE</button>
     <button class="sv" id="devBtn" style="font-size:9px;padding:6px 10px">DEV MODE: ${dev?'ON · ALL DAYS OPEN':'OFF'}</button><p id="best"></p><p style="font-size:9px;opacity:.5;margin:2px 0 0">${GAME_VERSION}</p>`;
@@ -2980,8 +2990,9 @@ function admitLine(){
   sfx.door();advanceLine();
   if(left()<=0)setTimeout(()=>{if(G.release===RL)breakLine(true);},1200);
 }
+function clearParty(){if(!PT)return;const was=PT.wasOn;PT=null;music.party=false;music.bar=0;if(!was){music.on=false;try{musicStop();}catch(_){}}$('goParty').hidden=true;}
 function startShift(n=1){
-  $('goalbar').hidden=true;
+  clearParty();$('goalbar').hidden=true;
   ensureAudio();
   G=freshState(n);try{if(n===6)localStorage.setItem('atlas-shift-artsold','[]');G.artGone=n>=7?JSON.parse(localStorage.getItem('atlas-shift-artsold')||'[]'):[];}catch(_){G.artGone=[];}
   G.viewers=n===6?makeViewers():null;
