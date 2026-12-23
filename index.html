@@ -65,6 +65,9 @@ body{overflow-x:hidden}
 .sv:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .go.alt{background:var(--panel);color:var(--ink)}
 .levels{display:flex;flex-direction:column;gap:6px;width:min(100%,330px)}
+#overlay p.rules{margin:2px 0 10px;line-height:1.6;text-align:center;flex:none;align-self:stretch;max-width:none}
+.rules span{display:block;white-space:nowrap}
+.rules b{color:var(--gold);font-weight:inherit}
 .chars{display:flex;gap:6px;width:min(100%,330px)}
 .chr{all:unset;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;background:var(--panel);border:2px solid var(--line);font-family:var(--pix);font-size:10px}
 .chr canvas{width:48px;height:56px;image-rendering:pixelated}
@@ -732,7 +735,7 @@ const SHIRTS=[['#d6453d','Red'],['#3f7fd6','Blue'],['#e7b93a','Yellow'],['#3aa36
 const CAPS=['#26282e','#3f7fd6','#d6453d','#2f6b4f','#e9e4da'];
 const CHARS=[
   {name:'ME',tag:'Cap & flannel',look:{skin:'#e0ac85',hair:'#2b1d14',shirt:'#3d7a4a',pants:'#3a4a63',cap:'#1d1f24',flannel:true,stripe:'#1f3f27'}},
-  {name:'NEW KID',tag:'Long hair, red plaid',look:{skin:'#efc29a',hair:'#d4a95a',shirt:'#a8382f',pants:'#3a4a63',cap:null,flannel:true,stripe:'#4a1512',longHair:true}},
+  {name:'NEW KID',tag:'Long hair',look:{skin:'#efc29a',hair:'#d4a95a',shirt:'#a8382f',pants:'#3a4a63',cap:null,flannel:true,stripe:'#4a1512',longHair:true}},
   {name:'OG',tag:'Beanie & hoodie',look:{skin:'#8d5a3b',hair:'#1d1f24',shirt:'#d6a23a',pants:'#26282e',cap:'#7a2b3a',beanie:true,hoodie:true,longHair:true}}];
 const STAFF={};
 function readChar(){try{const v=+localStorage.getItem('atlas-shift-char');return v>=0&&v<CHARS.length?v:0;}catch(_){return 0;}}
@@ -2092,7 +2095,7 @@ function updateHud(){
 const MIN_PER_SEC=2.4;
 function update(dt){
   G.minute+=dt*(LV().clock||MIN_PER_SEC);
-  if(G.minute>=480&&!G.closed){G.closed=true;toast("It's 7:00. Doors are locked. Finish up with whoever is left.");if(G.release)breakLine(false);}
+  if(G.minute>=480){G.minute=480;if(!G.closed){G.closed=true;if(G.release)breakLine(false);toast("It's 7:00 PM. Doors are locked, shift's over.");}if(!G.over){endShift();return;}}
   if(G.release&&!G.closed&&!G.release.sold){const RL=G.release;RL.admitT-=dt;
     const inside=G.customers.filter(c=>c.release&&c.state!=='line'&&c.state!=='leave').length;
     if(RL.admitT<=0&&inside<2&&RL.line.length){admitLine();RL.admitT=4;}}
@@ -2151,7 +2154,7 @@ function update(dt){
     else if(u.state==='leave'&&!u.path.length)G.ups=null;}
   updatePlayer(dt);
   for(const c of G.customers.slice())updateCustomer(c,dt);
-  if(G.closed&&(G.customers.length===0||G.minute>=540))endShift();
+  if(G.closed&&!G.over)endShift();
 }
 function render(){
   const onFloor=G.map!=='stock';
@@ -2912,7 +2915,7 @@ function devCode(){
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ok();if(e.key==='Escape')renderTitle();});
   $('devOk').addEventListener('click',ok);$('devCancel').addEventListener('click',()=>renderTitle());setTimeout(()=>inp.focus(),30);}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v84';
+const GAME_VERSION='v85';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
@@ -2924,7 +2927,7 @@ function renderAgeGate(){
 function renderTitle(){
   if(!ageOK())return renderAgeGate();
   const dev=readDev(),done=readDone(),un=dev||done?LEVELS.length:readUnlocked();
-  overlay.innerHTML=`<h2>SALTA <span>SHIFT</span></h2><p>Work the floor at Salta. Hit the sales goal, or make it to 7 PM with 3 stars, to unlock the next day.</p>
+  overlay.innerHTML=`<h2>SALTA <span>SHIFT</span></h2><p class="rules"><span>Run the shop. Hit the <b>sales goal</b>,</span><span>or make it to <b>7 PM</b> with at least <b>3 stars</b>,</span><span>to unlock the next day.</span></p>
     <div class="chars">${CHARS.map((C,i)=>`<button class="chr${i===readChar()?' on':''}" data-c="${i}" aria-label="Play as ${C.name}"><canvas width="24" height="28"></canvas>${C.name}<small>${C.tag}</small></button>`).join('')}</div>
     <div class="levels">${LEVELS.map(L=>`<button class="lv" data-l="${L.n}"${L.n>un?' disabled':''}><b>DAY ${L.n}</b><span>${L.name}</span><small>${L.n>un?'Locked':`Goal $${L.target} · ${L.goal}`}</small></button>`).join('')}</div>
     ${dev||done?'<button class="go alt" id="devBreak">BONUS: STREET RUN</button><button class="go alt" id="devSchool">BONUS: SCHOOLYARD</button>':''}
@@ -2938,8 +2941,11 @@ function renderTitle(){
     c2.imageSmoothingEnabled=false;drawPerson(c2,12,24,lk,'down',0,false);
     b.addEventListener('click',()=>{applyChar(i);overlay.querySelectorAll('.chr').forEach(x=>x.classList.toggle('on',x===b));try{sfx.grab();}catch(_){}});});
   $('loadTitle').addEventListener('click',openLoad);
-  showBest();ui='title';overlay.hidden=false;
+  showBest();ui='title';overlay.hidden=false;fitRules();
 }
+function fitRules(){const el=overlay.querySelector('.rules');if(!el)return;el.style.fontSize='';let fs=parseFloat(getComputedStyle(el).fontSize);
+  while(el.scrollWidth>el.clientWidth+1&&fs>7){fs-=.5;el.style.fontSize=fs+'px';}}
+addEventListener('resize',()=>{if(ui==='title')fitRules();});
 function setupRelease(kind){
   const board=kind==='board',stash=board?{'8.0':2,'8.25':3,'8.5':2}:{8:1,9:2,10:3,11:1},pool=board?BOARD_RELEASES:RELEASES,lk=board?'atlas-shift-brel':'atlas-shift-rel';
   let last=-1,ri;try{last=+(localStorage.getItem(lk)??-1);}catch(_){}
@@ -2980,7 +2986,7 @@ function startShift(n=1){
   G=freshState(n);try{if(n===6)localStorage.setItem('atlas-shift-artsold','[]');G.artGone=n>=7?JSON.parse(localStorage.getItem('atlas-shift-artsold')||'[]'):[];}catch(_){G.artGone=[];}
   G.viewers=n===6?makeViewers():null;
   setMap('floor');drawStockRoom(n);if(LEVELS[n-1].release)setupRelease(LEVELS[n-1].release==='board'?'board':'shoe');if(n>=3)setupCo();lastHud='';overlay.hidden=true;
-  say((typeof INTROS[n]==='function'?INTROS[n]():INTROS[n]).concat(n>=4&&G.co?[{who:'Manager',text:`${G.co.name} is your helper today.`}]:[]).concat([{who:'Manager',text:n===1?`Today's goal is $${LEVELS[n-1].target} in sales. Hit it, or close at 7 with 3 stars.`:`Goal today: $${LEVELS[n-1].target}.`}]));
+  say((typeof INTROS[n]==='function'?INTROS[n]():INTROS[n]).concat(n>=4&&G.co?[{who:'Manager',text:`${G.co.name} is your helper today.`}]:[]).concat([{who:'Manager',text:n===1?`Today's goal is $${LEVELS[n-1].target} in sales. Hit it, or make it to 7 PM with at least 3 stars.`:`Goal today: $${LEVELS[n-1].target}.`}]));
 }
 function endShift(reason,bonus){
   $('goalbar').hidden=true;
@@ -2991,7 +2997,7 @@ function endShift(reason,bonus){
   let unlockedNow=false;
   if(passed&&hasNext&&readUnlocked()<n+1){writeUnlocked(n+1);unlockedNow=true;}
   const perfect=G.stars.length>0&&avg>=4.95;
-  const verdict=(perfect?'Perfect 5.0! You earned a break. ':'')+(goalHit?`Sales goal hit at ${fmtClock(G.minute)}. `:passed?'Made it to close. ':'')+(passed?(unlockedNow?`Day ${n+1} unlocked.`:'Day complete.'):`Not quite. Hit $${LV().target}, or close with 3 stars and at least 3 sales.`);
+  const verdict=(perfect?'Perfect 5.0! You earned a break. ':'')+(goalHit?`Sales goal hit at ${fmtClock(G.minute)}. `:passed?'Made it to 7 PM. ':'')+(passed?(unlockedNow?`Day ${n+1} unlocked.`:'Day complete.'):`Not quite. Hit $${LV().target}, or close with 3 stars and at least 3 sales.`);
   const showResults=()=>{
   const fin=n===LEVELS.length&&passed;if(fin){try{localStorage.setItem('atlas-shift-done','1');}catch(_){}writeUnlocked(LEVELS.length);}
   overlay.innerHTML=`<h2>${fin?'THE <span>END</span>':`DAY ${n} <span>${passed?'DONE':'OVER'}</span>`}</h2><p>${fin?'Premiere night was legendary. Thanks for working the floor at Salta. All days and bonus runs are now unlocked.':verdict}</p>
