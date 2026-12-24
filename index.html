@@ -1504,7 +1504,7 @@ function openEmotes(){
       else toast(v==='vacuum'?pick(['Vrrrrr. The floor was already clean, but okay.','Vacuuming the vibes.']):pick(['Sweeping the sidewalk. Very zen.','Pushing cigarette butts into the gutter. Civic duty.']));}
     if(v==='dance'){const near=G.customers.filter(c=>(c.state==='wait'||c.state==='queue')&&Math.hypot(c.x-p.x,c.y-p.y)<48);
       near.forEach(c=>{c.patience=Math.min(100,c.patience+6);c.mood='<3';c.moodT=1.2;});toast(near.length?'The customers are vibing.':'Nobody saw that. Probably.',near.length?'good':'');}
-    if(v==='drink'&&PT&&ui==='party'){p.emote.item={c:'#e7b93a',kind:'can',beer:true};toast(pick(['Cracked a cold one.','Cheers to the premiere!','Beer number two. Or four.']));}
+    if(v==='drink'&&PT&&ui==='party'){p.emote.item={c:'#e7b93a',kind:'can',beer:true};PT.beers=(PT.beers||0)+1;toast(pick(['Cracked a cold one.','Cheers to the premiere!','Beer number two. Or four.']));}
     else if(v==='drink')toast(pick(['Ahh. Iced coffee hits different.','Hydration check.','Sip. Back to work.']));
 
     if(v==='smoke')toast(pick(['Quick one out front.','Just a minute of fresh air. Sort of.']));
@@ -3012,7 +3012,7 @@ function frame(now){
   if(ui==='dialog'&&dlg){const L=dlg.lines[0];if(dlg.shown<L.text.length){const before=Math.floor(dlg.shown);dlg.shown=Math.min(L.text.length,dlg.shown+dt*55);if(Math.floor(dlg.shown)!==before)renderBox();}}
   if(ui==='play'&&!G.over)update(dt);
   if(toastT>0){toastT-=dt;if(toastT<=0)toastEl.hidden=true;}
-  if(ui==='break'){updateBreak(dt);renderBreak();}else if(PT&&ui!=='title'&&ui!=='play'){if(ui==='party')updateParty(dt);renderParty();}else{render();updateHud();}
+  if(ui==='break'){updateBreak(dt);renderBreak();}else if(PT&&ui!=='title'&&ui!=='play'){if(ui==='party')updateParty(dt);renderParty();tripFx(dt);}else{render();updateHud();}
   requestAnimationFrame(frame);
 }
 
@@ -3047,8 +3047,23 @@ function devCode(){
   const inp=$('devPin'),ok=()=>{if(inp.value==='2099'){writeDev(true);renderTitle();}else{$('devErr').textContent='Wrong code.';inp.value='';inp.focus();sfx.bad&&sfx.bad();}};
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ok();if(e.key==='Escape')renderTitle();});
   $('devOk').addEventListener('click',ok);$('devCancel').addEventListener('click',()=>renderTitle());setTimeout(()=>inp.focus(),30);}
+/* party trip: 2+ beers warps the screen with green/purple waves */
+let tripBuf=null;
+function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min(1,.55+((PT.beers||0)-2)*.2):0;
+  PT.trip=(PT.trip||0)+(want-(PT.trip||0))*Math.min(1,dt*.8);const k=PT.trip;if(k<.02)return;
+  if(!tripBuf){tripBuf=document.createElement('canvas');tripBuf.width=cv.width;tripBuf.height=cv.height;}
+  const b=tripBuf.getContext('2d'),W=cv.width,H=cv.height,t=performance.now()/1000;b.clearRect(0,0,W,H);b.drawImage(cv,0,0);
+  ctx.save();ctx.imageSmoothingEnabled=false;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  const amp=6*k,sy=Math.sin(t*1.3)*3*k;
+  for(let y=0;y<H;y+=2){const off=Math.sin(y*.06+t*3.1)*amp+Math.sin(y*.021-t*1.7)*amp*.7;ctx.drawImage(tripBuf,0,y,W,2,Math.round(off),Math.round(y+sy),W,2);}
+  ctx.globalCompositeOperation='screen';ctx.globalAlpha=.3*k;ctx.drawImage(tripBuf,Math.round(Math.sin(t*2)*6*k),Math.round(Math.cos(t*1.6)*3*k));
+  ctx.globalAlpha=1;const m=(Math.sin(t*1.1)+1)/2,g=[60,255,120],p=[214,40,220],c=g.map((v,i)=>Math.round(v+(p[i]-v)*m));
+  ctx.globalCompositeOperation='color';ctx.fillStyle=`rgba(${c},${.32*k})`;ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='overlay';ctx.fillStyle=`rgba(${c},${.6*k})`;ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation='source-over';const r=ctx.createRadialGradient(W/2,H/2,W*.2,W/2,H/2,W*.75);
+  r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
+  ctx.restore();}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v104';
+const GAME_VERSION='v105';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
@@ -3068,10 +3083,9 @@ function renderTitle(){
   overlay.innerHTML=`<h2>SALTA <span>SHIFT</span></h2><p class="rules"><span>Run the shop. Hit the <b>sales goal</b>,</span><span>or make it to <b>7 PM</b> with at least <b>3 stars</b>,</span><span>to unlock the next day.</span></p>
     <div class="csel">CHARACTER SELECT</div>
     <div class="chars tchars">${CHARS.map((C,i)=>`<button class="chr${i===readChar()?' on':''}" data-c="${i}" aria-label="Play as ${C.name}"><canvas width="24" height="28"></canvas><div>${C.name}<small>${C.tag.replace(/ (?=\S+$)/,'<br>')}</small></div></button>`).join('')}</div>
-    <div class="levels tgrid">${LEVELS.map(L=>`<button class="lv" data-l="${L.n}"${L.n>un?' disabled':''} title="${L.goal}"><b>DAY ${L.n}</b><span>${L.name}</span>${L.n>un?(newProducts(L.n).length?`<i>New ${newProducts(L.n).map(x=>x.replace(/^New /,'')).join(' + ')}</i>`:'<small>Locked</small>'):`<small>Goal $${L.target}</small>`}</button>`).join('')}</div>
+    <div class="levels tgrid">${LEVELS.map(L=>`<button class="lv" data-l="${L.n}"${L.n>un?' disabled':''} title="${L.goal}"><b>DAY ${L.n}</b><span>${L.name}</span>${L.n>un?'<small>Locked</small>':`<small>Goal $${L.target}</small>`}${newProducts(L.n).length?`<i>New ${newProducts(L.n).map(x=>x.replace(/^New /,'')).join(' + ')}</i>`:''}</button>`).join('')}</div>
     <div class="trow">${dev||done?'<button class="sv" id="devBreak">STREET RUN</button><button class="sv" id="devSchool">SCHOOLYARD</button>':''}<button class="sv" id="loadTitle">LOAD SAVE</button></div>
-    <div class="tfoot"><button class="sv" id="devBtn">DEV MODE: ${dev?'ON':'OFF'}</button><span id="best"></span><span style="opacity:.5">${GAME_VERSION}</span></div>`;
-  $('devBtn').addEventListener('click',()=>{if(dev){writeDev(false);return renderTitle();}devCode();});
+    <div class="tfoot"><span id="best"></span><span style="opacity:.5">${GAME_VERSION}</span></div>`;
   if($('devBreak'))$('devBreak').addEventListener('click',()=>startBreak(null,'street'));
   if($('devSchool'))$('devSchool').addEventListener('click',()=>startBreak(null,'school'));
   overlay.querySelectorAll('.lv').forEach(b=>b.addEventListener('click',()=>startShift(+b.dataset.l)));
@@ -3216,7 +3230,7 @@ const PARTY_TALK=["This part is the best thing Salta has ever put out. Don't tel
 const PARTY_TALKX=["I'm so fucking proud of this shop right now.","I've had four beers and one slice. Bad ratio. Fixing it.","That slam in the part? Hall of Meat. My stomach hurt watching it."];
 const DJ_LINES=["DJ Cardiel: \"This one goes out to everybody who skated today!\"","DJ Cardiel: \"Turn it up! Reggae and skateboarding forever!\"","DJ Cardiel: \"Big up the Salta crew!\"","DJ Cardiel: \"Respect to the shop. Now dance!\""];
 function partyTalk(){const p=G.player,[fx,fy]=DIRV[p.dir],cx=p.x+fx*10,cy=p.y-4+fy*10;
-  if(cx>=5*T&&cx<7*T&&cy>=2*T-2&&cy<2*T+16){PT.slices=(PT.slices||0)+1;p.emote={type:'drink',t:2.4,item:PT.slices%2?{c:'#f2c14e',kind:'slice'}:{c:'#e7b93a',kind:'can',beer:true}};p.dir='down';sfx.grab();return toast(PT.slices%2?pick(['Grabbed a slice of pepperoni. Still hot.','Got the corner piece. Elite.','Pizza secured.']):pick(['Cracked a cold one.','Beer number one. Or three. Who is counting.','Cheers to the premiere!']),'good');}
+  if(cx>=5*T&&cx<7*T&&cy>=2*T-2&&cy<2*T+16){PT.slices=(PT.slices||0)+1;if(!(PT.slices%2))PT.beers=(PT.beers||0)+1;p.emote={type:'drink',t:2.4,item:PT.slices%2?{c:'#f2c14e',kind:'slice'}:{c:'#e7b93a',kind:'can',beer:true}};p.dir='down';sfx.grab();return toast(PT.slices%2?pick(['Grabbed a slice of pepperoni. Still hot.','Got the corner piece. Elite.','Pizza secured.']):pick(['Cracked a cold one.','Beer number one. Or three. Who is counting.','Cheers to the premiere!']),'good');}
   if(Math.hypot(cx-40,cy-34)<20){sfx.talk();return toast(pick(DJ_LINES),'good');}
   let best=null,bd=22;for(const c of PT.crowd){const d=Math.hypot(c.x-cx,c.y-4-cy);if(d<bd){bd=d;best=c;}}
   if(Math.hypot(colX(9)-cx,rowY(8)-4-cy)<bd){sfx.talk();return toast(`${(G.co&&G.co.name)||'Danny'}: "${pick(["Best day ever. Don't tell the manager I said that.","I'm skating home. Wait, no I'm not.","Can I get the night off tomorrow? Kidding. Maybe."])}"`);}
@@ -3456,10 +3470,12 @@ function openMenu(selVal){
   if(inShift)opts.push({label:'Save game',value:'save'});
   opts.push({label:'Load game',value:'load'});
   if(inShift)opts.push({label:'Quit to all days',value:'quit'});
+  if(!inShift)opts.push({label:'Dev mode',right:readDev()?'ON':'OFF',value:'dev'});
   if(readDev())opts.push({label:'Dev · Party',right:'',value:'devparty'});
   if(fromOverlay)opts.push({label:'Close menu',value:'close'});
   openPicker({title:inShift?`Paused · Day ${G.level}: ${LV().name} · ${GAME_VERSION}`:'Menu · '+GAME_VERSION,lines:inShift?[['Sales',`$${G.sales} / $${LV().target}`],['Clock',fmtClock(G.minute)]]:null,options:opts,sel:Math.max(0,opts.findIndex(o=>o.value===selVal)),onCancel:back,onPick:v=>{
     if(v==='settings'){ui=prev;return openSettings(prev);}
+    if(v==='dev'){box.hidden=true;if(readDev()){writeDev(false);return renderTitle();}overlay.hidden=false;ui='title';return devCode();}
     if(v==='devparty'){if(!G||G.over){G=freshState(9);G.over=true;setupCo();}G.buckets=[2,2];overlay.hidden=true;box.hidden=true;return startParty(()=>{G.over=true;renderTitle();});}
     if(v==='save')return openSave();
     if(v==='load'){if(fromOverlay)ui=prev;return openLoad();}
