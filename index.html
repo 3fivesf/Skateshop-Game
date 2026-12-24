@@ -463,17 +463,14 @@ function floor(x,y,c,r){
   if((c*3+r)%7===0)R(rc,x+3,y+6,8,1,'rgba(255,236,210,.13)');
 }
 function wall(x,y){R(rc,x,y,16,16,WALL);R(rc,x,y+14,16,2,WALL_SH);}
-const DECK_ART=[['stripe','#d6453d','#f4f1ea'],['dot','#26282e','#f2c14e'],['split','#3f7fd6','#f4f1ea'],['chev','#f2c14e','#26282e'],['check','#f4f1ea','#26282e'],['logo','#2f6b4f','#f4f1ea'],
-  ['dot','#e46aa6','#26282e'],['stripe','#26282e','#2bb3a3'],['wave','#5f97b5','#f4f1ea'],['split','#8e1f2b','#f2c14e'],['logo','#f4f1ea','#d6453d'],['chev','#7ac74f','#26282e']];
-function deckArt(x,y,g,c1,c2){R(rc,x+2,y,10,6,c1);R(rc,x+1,y+1,12,4,c1);R(rc,x,y+2,14,2,c1);
-  switch(g){case 'stripe':R(rc,x,y+2,14,1,c2);R(rc,x+1,y+4,12,1,c2);break;
-    case 'dot':R(rc,x+6,y+1,2,4,c2);R(rc,x+5,y+2,4,2,c2);break;
-    case 'split':R(rc,x+7,y,5,6,c2);R(rc,x+12,y+1,1,4,c2);R(rc,x+13,y+2,1,2,c2);break;
-    case 'chev':R(rc,x+4,y+1,1,1,c2);R(rc,x+5,y+2,1,1,c2);R(rc,x+6,y+3,1,1,c2);R(rc,x+5,y+4,1,1,c2);R(rc,x+4,y+5,1,1,c2);R(rc,x+8,y+1,1,1,c2);R(rc,x+9,y+2,1,1,c2);R(rc,x+10,y+3,1,1,c2);R(rc,x+9,y+4,1,1,c2);R(rc,x+8,y+5,1,1,c2);break;
-    case 'check':for(let i=0;i<5;i++)for(let j=0;j<3;j++)if((i+j)%2)R(rc,x+3+i*2,y+j*2,2,2,c2);break;
-    case 'logo':R(rc,x+4,y+2,6,2,c2);R(rc,x+5,y+2,1,2,c1);R(rc,x+8,y+2,1,2,c1);break;
-    case 'wave':R(rc,x+1,y+3,3,1,c2);R(rc,x+4,y+2,3,1,c2);R(rc,x+7,y+3,3,1,c2);R(rc,x+10,y+2,3,1,c2);break;}
-  R(rc,x+1,y+5,12,1,'rgba(0,0,0,.3)');R(rc,x+2,y,10,1,'rgba(255,255,255,.18)');}
+const DECK_ART=[['logo','#2f2f33','#f4f1ea'],['natural','#c99a63','#26282e'],['mega','#f4f1ea','#26282e'],['logo','#3f7fd6','#f4f1ea'],['dip','#c99a63','#d6453d'],['logo','#7a2b3a','#f4f1ea'],
+  ['mega','#2f6b4f','#f4f1ea'],['natural','#b88a55','#d6453d'],['logo','#e8b4c8','#26282e'],['dip','#c99a63','#26282e'],['mega','#f2c14e','#26282e'],['logo','#8a8f99','#f4f1ea']];
+function deckArt(x,y,g,c1,c2){const base=g==='natural'||g==='dip'?c1:c1;R(rc,x+2,y,10,6,base);R(rc,x+1,y+1,12,4,base);R(rc,x,y+2,14,2,base);
+  switch(g){case 'logo':R(rc,x+6,y+2,3,2,c2);break;
+    case 'natural':R(rc,x+1,y+2,12,1,'rgba(0,0,0,.08)');R(rc,x+3,y+4,8,1,'rgba(0,0,0,.08)');R(rc,x+6,y+2,2,2,c2);break;
+    case 'mega':R(rc,x+2,y+2,10,2,c2);R(rc,x+4,y+2,1,2,c1);R(rc,x+7,y+2,1,2,c1);R(rc,x+9,y+3,1,1,c1);break;
+    case 'dip':R(rc,x+10,y+1,3,4,c2);R(rc,x+12,y+2,2,2,c2);R(rc,x+9,y+2,1,2,c2);R(rc,x+3,y+4,5,1,'rgba(0,0,0,.08)');break;}
+  R(rc,x+1,y+5,12,1,'rgba(0,0,0,.28)');R(rc,x+2,y,10,1,'rgba(255,255,255,.15)');R(rc,x,y+2,1,2,'rgba(0,0,0,.15)');R(rc,x+13,y+2,1,2,'rgba(0,0,0,.15)');}
 function rightWall(x,y){R(rc,x,y,16,16,WALL);R(rc,x,y,1,16,'#bdb4a5');}
 function brick(x,y,r){
   R(rc,x,y,16,16,'#9b4b3b');
@@ -2464,14 +2461,14 @@ function drawCurtain(){const now=performance.now(),dt=Math.min(.05,(now-(drapeLa
   if(G.drapeF==null)G.drapeF=1;const tgt=G.drapeOpen?0:1;G.drapeF+=Math.sign(tgt-G.drapeF)*Math.min(Math.abs(tgt-G.drapeF),dt*1.6);
   const X0=10*T,Y0=2*T,f=G.drapeF,n=ROD.length,cov=Math.max(3,Math.round(n*(.22+.78*f))),N=9;
   // inside the corner: mirror on the back wall and a little stool
-  R(ctx,X0+10,Y0+3,4,8,'#d6dde3');R(ctx,X0+11,Y0+4,2,6,'#bfe6ef');R(ctx,X0+11,Y0+4,1,2,'#ffffff');
-  R(ctx,X0+9,Y0+12,4,1,WOOD_LT);R(ctx,X0+9,Y0+13,1,2,WOOD);R(ctx,X0+12,Y0+13,1,2,WOOD);
+  R(ctx,X0+14,Y0+3,2,11,'#8b919c');R(ctx,X0+14,Y0+4,1,9,'#bfe6ef');R(ctx,X0+14,Y0+4,1,2,'#ffffff');R(ctx,X0+13,Y0+13,3,1,'rgba(0,0,0,.18)');
   // curtain: hangs from the rod, slides back toward the wall when open
-  for(let i=0;i<cov;i++){const [px,py]=ROD[i],pl=Math.floor(i/cov*N),edge=(i/cov*N)%1<.2,h=Math.min(Y0+15-py,10);
+  const st=f>=.999?0:Math.round((n-cov)*(1-f));
+  for(let j=0;j<cov;j++){const i=Math.min(n-1,st+j),[px,py]=ROD[i],pl=Math.floor(j/cov*N),edge=(j/cov*N)%1<.2,h=Math.min(Y0+15-py,10);
     R(ctx,px,py+1,1,h-(pl%2),edge?'#9a3f50':(pl%2?'#5e1f2c':'#7a2b3a'));}
   // rod and rings
   ROD.forEach(([px,py])=>R(ctx,px,py,1,1,'#c4c9d1'));R(ctx,X0+15,Y0,1,3,'#9aa1ad');
-  for(let k=0;k<=N;k++){const [px,py]=ROD[Math.min(cov-1,Math.round((cov-1)*k/N))];R(ctx,px,py,1,1,'#f4f1ea');}}
+  for(let k=0;k<=N;k++){const [px,py]=ROD[Math.min(n-1,st+Math.round((cov-1)*k/N))];R(ctx,px,py,1,1,'#f4f1ea');}}
 function glow(x,y,w,h,col){const a=.45+.45*Math.abs(Math.sin(performance.now()/260));ctx.globalAlpha=a;
   R(ctx,x,y,w,1,col);R(ctx,x,y+h-1,w,1,col);R(ctx,x,y,1,h,col);R(ctx,x+w-1,y,1,h,col);
   ctx.globalAlpha=a*.25;R(ctx,x+1,y+1,w-2,h-2,col);ctx.globalAlpha=1;}
@@ -3015,7 +3012,7 @@ function devCode(){
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ok();if(e.key==='Escape')renderTitle();});
   $('devOk').addEventListener('click',ok);$('devCancel').addEventListener('click',()=>renderTitle());setTimeout(()=>inp.focus(),30);}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v95';
+const GAME_VERSION='v96';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
