@@ -267,7 +267,7 @@ const T=16,COLS=12,ROWS=12,W=COLS*T,H=ROWS*T;
 const FLOOR_MAP=[
 "WWWWWWWWWWWW",
 "WBBAAVVAWKWW",
-"GFFFFFFFFFUU",
+"GFFFFFFFFFUW",
 "gRMCCCFFZZZW",
 "DFFFFFFFFFFY",
 "DFFFFJJJFFFH",
@@ -2454,10 +2454,10 @@ function drawTutor(){const tg=tutTarget();if(!tg)return;glow(tg.x,tg.y,tg.w,tg.h
   const b=Math.round(Math.abs(Math.sin(performance.now()/180))*3),ax=Math.round(tg.x+tg.w/2),ay=Math.max(1,tg.y-8-b);
   R(ctx,ax-3,ay-1,7,1,'#0b0c0f');R(ctx,ax-3,ay,7,1,TUT_C);R(ctx,ax-2,ay+1,5,1,TUT_C);R(ctx,ax-1,ay+2,3,1,TUT_C);R(ctx,ax,ay+3,1,1,TUT_C);
   R(ctx,ax-4,ay,1,1,'#0b0c0f');R(ctx,ax+4,ay,1,1,'#0b0c0f');R(ctx,ax-3,ay+1,1,1,'#0b0c0f');R(ctx,ax+3,ay+1,1,1,'#0b0c0f');R(ctx,ax-2,ay+2,1,1,'#0b0c0f');R(ctx,ax+2,ay+2,1,1,'#0b0c0f');R(ctx,ax-1,ay+3,1,1,'#0b0c0f');R(ctx,ax+1,ay+3,1,1,'#0b0c0f');R(ctx,ax,ay+4,1,1,'#0b0c0f');}
-const BOOTH={x:176,y:30,rx:13,ry:5,h:16};let drapeLast=0;
+const BOOTH={x:168,y:35,rx:7,ry:3,h:12};let drapeLast=0;
 function drawCurtain(){const B=BOOTH,now=performance.now(),dt=Math.min(.05,(now-(drapeLast||now))/1000);drapeLast=now;
   if(G.drapeF==null)G.drapeF=1;const tgt=G.drapeOpen?0:1;G.drapeF+=Math.sign(tgt-G.drapeF)*Math.min(Math.abs(tgt-G.drapeF),dt*1.4);
-  const f=G.drapeF,a0=-Math.PI/2+.12,L=.55+f*(Math.PI*2-.8),N=16,C=['#7a2b3a','#5e1f2c'],HI='#9a3f50';
+  const f=G.drapeF,a0=-Math.PI/2+.12,L=.6+f*(Math.PI*2-.85),N=10,C=['#7a2b3a','#5e1f2c'],HI='#9a3f50';
   const pt=th=>[B.x+B.rx*Math.cos(th),B.y+B.ry*Math.sin(th)],cov=th=>{let u=((th-a0)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);return u<=L?u/L:-1;};
   // booth floor
   for(let k=-B.ry;k<=B.ry;k++){const w=Math.round(B.rx*Math.sqrt(1-(k*k)/(B.ry*B.ry)));R(ctx,B.x-w,B.y+B.h+k,w*2,1,'rgba(0,0,0,.22)');}
@@ -2467,13 +2467,13 @@ function drawCurtain(){const B=BOOTH,now=performance.now(),dt=Math.min(.05,(now-
   for(let th=Math.PI;th<Math.PI*2;th+=.05){const [px,py]=pt(th);R(ctx,Math.round(px),Math.round(py)-1,1,1,'#9aa1ad');}
   strip(true);
   // inside: mirror and stool, seen when it's open
-  R(ctx,B.x-3,B.y+1,6,10,'#d6dde3');R(ctx,B.x-2,B.y+2,4,8,'#bfe6ef');R(ctx,B.x-2,B.y+2,1,3,'#ffffff');
-  R(ctx,B.x+3,B.y+11,5,2,WOOD_LT);R(ctx,B.x+3,B.y+13,1,3,WOOD);R(ctx,B.x+7,B.y+13,1,3,WOOD);
+  R(ctx,B.x-2,B.y,4,8,'#d6dde3');R(ctx,B.x-1,B.y+1,2,6,'#bfe6ef');R(ctx,B.x-1,B.y+1,1,2,'#ffffff');
+  R(ctx,B.x+2,B.y+8,3,1,WOOD_LT);R(ctx,B.x+2,B.y+9,1,3,WOOD);R(ctx,B.x+4,B.y+9,1,3,WOOD);
   strip(false);
   // front rod with rings
   for(let th=0;th<Math.PI;th+=.05){const [px,py]=pt(th);R(ctx,Math.round(px),Math.round(py)-1,1,1,'#c4c9d1');}
   for(let i=0;i<=N;i++){const th=a0+L*i/N,[px,py]=pt(th);R(ctx,Math.round(px),Math.round(py)-1,1,2,'#e6e8ec');}
-  R(ctx,B.x-1,B.y-B.ry-6,2,6-1,'#9aa1ad');}
+  R(ctx,B.x,B.y-B.ry-3,1,3,'#9aa1ad');}
 function glow(x,y,w,h,col){const a=.45+.45*Math.abs(Math.sin(performance.now()/260));ctx.globalAlpha=a;
   R(ctx,x,y,w,1,col);R(ctx,x,y+h-1,w,1,col);R(ctx,x,y,1,h,col);R(ctx,x+w-1,y,1,h,col);
   ctx.globalAlpha=a*.25;R(ctx,x+1,y+1,w-2,h-2,col);ctx.globalAlpha=1;}
@@ -3017,7 +3017,7 @@ function devCode(){
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ok();if(e.key==='Escape')renderTitle();});
   $('devOk').addEventListener('click',ok);$('devCancel').addEventListener('click',()=>renderTitle());setTimeout(()=>inp.focus(),30);}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v93';
+const GAME_VERSION='v94';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
