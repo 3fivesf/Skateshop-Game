@@ -223,7 +223,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 .goalbar button.pow{background:#f2c14e;color:#d6453d}
 .goalbar button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .msgbar .toast,.msgbar .callout{position:static;max-width:none;flex:1;min-width:0;overflow:hidden;margin:0;box-shadow:none}
-.msgbar .toast{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:11px;line-height:1.25;background:rgba(11,12,15,.86);border:1px solid #0b0c0f;border-left:4px solid var(--accent);padding:3px 7px}
+.msgbar .toast{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;font-size:11px;line-height:1.2;max-height:100%;box-sizing:border-box;overflow:hidden;background:rgba(11,12,15,.86);border:1px solid #0b0c0f;border-left:4px solid var(--accent);padding:3px 7px}
 .msgbar .toast.bad{border-left-color:var(--bad)}
 .msgbar .toast.good{border-left-color:var(--good)}
 .msgbar .callout{font-size:11px;padding:3px 7px;border-width:2px;max-height:4.4em}
@@ -871,7 +871,8 @@ const sfx={talk:()=>blip(880,.04),grab:()=>blip(520,.08,'square',.04,260),bad:()
 
 /* ---------- toast ---------- */
 let toastT=0;
-function toast(text,kind=''){toastEl.textContent=HN(text);toastEl.className='toast '+kind;toastEl.hidden=false;toastT=2.6;}
+function toast(text,kind=''){toastEl.textContent=HN(text);toastEl.className='toast '+kind;toastEl.hidden=false;toastT=Math.max(2.6,String(text).length/22);
+  toastEl.style.fontSize='';let fs=parseFloat(getComputedStyle(toastEl).fontSize),g=0;while(toastEl.scrollHeight>toastEl.clientHeight+1&&fs>7&&g++<12){fs-=.5;toastEl.style.fontSize=fs+'px';}}
 
 /* ---------- requests ---------- */
 function weightedSection(){let tot=WEIGHTS.reduce((s,w)=>s+w[1],0),r=Math.random()*tot;for(const [k,w] of WEIGHTS){if((r-=w)<0)return k;}return 'decks';}
@@ -3063,7 +3064,7 @@ function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min
   r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
   ctx.restore();}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v105';
+const GAME_VERSION='v106';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
@@ -3231,10 +3232,15 @@ const PARTY_TALKX=["I'm so fucking proud of this shop right now.","I've had four
 const DJ_LINES=["DJ Cardiel: \"This one goes out to everybody who skated today!\"","DJ Cardiel: \"Turn it up! Reggae and skateboarding forever!\"","DJ Cardiel: \"Big up the Salta crew!\"","DJ Cardiel: \"Respect to the shop. Now dance!\""];
 function partyTalk(){const p=G.player,[fx,fy]=DIRV[p.dir],cx=p.x+fx*10,cy=p.y-4+fy*10;
   if(cx>=5*T&&cx<7*T&&cy>=2*T-2&&cy<2*T+16){PT.slices=(PT.slices||0)+1;if(!(PT.slices%2))PT.beers=(PT.beers||0)+1;p.emote={type:'drink',t:2.4,item:PT.slices%2?{c:'#f2c14e',kind:'slice'}:{c:'#e7b93a',kind:'can',beer:true}};p.dir='down';sfx.grab();return toast(PT.slices%2?pick(['Grabbed a slice of pepperoni. Still hot.','Got the corner piece. Elite.','Pizza secured.']):pick(['Cracked a cold one.','Beer number one. Or three. Who is counting.','Cheers to the premiere!']),'good');}
-  if(Math.hypot(cx-40,cy-34)<20){sfx.talk();return toast(pick(DJ_LINES),'good');}
+  const bk=BUCKETS.findIndex(([bc,br])=>Math.hypot(bc*T+8-cx,br*T+8-cy)<13);
+  if(bk>=0){PT.beers=(PT.beers||0)+1;PT.lineT=Math.max(PT.lineT,4);p.emote={type:'drink',t:2.4,item:{c:pick(['#e7b93a','#3f7fd6','#d6453d','#f1ede4']),kind:'can',beer:true}};sfx.grab();blip(1800,.05,'triangle',.04,-900);
+    return toast(pick(['Pulled a cold one out of the ice.','Fresh from the bucket. Ice cold.','Cracked one from the cooler.','Another one from the ice bucket. Cheers.']),'good');}
+  const talk=(who,text)=>{sfx.talk();PT.lineT=Math.max(PT.lineT,6);say([{who,text}]);};
+  if(Math.hypot(cx-40,cy-34)<20)return talk('DJ Cardiel',pick(DJ_LINES).replace(/^DJ Cardiel: "|"$/g,''));
   let best=null,bd=22;for(const c of PT.crowd){const d=Math.hypot(c.x-cx,c.y-4-cy);if(d<bd){bd=d;best=c;}}
-  if(Math.hypot(colX(9)-cx,rowY(8)-4-cy)<bd){sfx.talk();return toast(`${(G.co&&G.co.name)||'Danny'}: "${pick(["Best day ever. Don't tell the manager I said that.","I'm skating home. Wait, no I'm not.","Can I get the night off tomorrow? Kidding. Maybe."])}"`);}
-  if(best){best.talkT=2.5;sfx.talk();return toast(pick(explicitOn?PARTY_TALK.concat(PARTY_TALKX):PARTY_TALK));}
+  if(Math.hypot(colX(9)-cx,rowY(8)-4-cy)<bd)return talk((G.co&&G.co.name)||'Danny',pick(["Best day ever. Don't tell the manager I said that.","I'm skating home. Wait, no I'm not.","Can I get the night off tomorrow? Kidding. Maybe."]));
+  if(best){best.talkT=2.5;if(!best.nm)best.nm=pick(['Marco','Jess','Kev','Lulu','Tito','Ari','Big Mike','Nina','Rocco','Dee','Sully','Mags','Junior','Vee','Ozzie','Pancho']);
+    return talk(best.nm,pick(explicitOn?PARTY_TALK.concat(PARTY_TALKX):PARTY_TALK));}
   partyJump();}
 function partyJump(){const p=G.player;if(p.jumpT>0)return;p.jumpT=.5;blip(520,.08,'square',.04,300);}
 const PARTY_LINES=['DJ Cardiel drops another reggae classic.','Somebody is crowd-surfing off the sweatshirt table.','Danny is doing no-complies off the counter.',
