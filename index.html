@@ -604,7 +604,9 @@ function drawRoom(){
     R(rc,x,y,w,h,'#b07a47');R(rc,x,y,w,2,STEEL);R(rc,x,y,2,h,STEEL);R(rc,x+w-2,y,2,h,STEEL);R(rc,x,y+h-3,w,3,STEEL_DK);
     R(rc,x+2,y+h-4,w-4,1,'rgba(0,0,0,.2)');
     for(let iy=y+3;iy+7<=y+h-3;iy+=9)for(let ix=x+3;ix+6<=x+w-3;ix+=7){const col=pick(pal,rnd),hh=tall?7:6;
-      R(rc,ix,iy,6,hh,col);R(rc,ix+2,iy,2,1,'rgba(0,0,0,.35)');R(rc,ix,iy+2,6,1,'rgba(255,255,255,.2)');R(rc,ix,iy+hh,6,1,'rgba(0,0,0,.3)');}
+      if(tall){R(rc,ix,iy,6,7,col);R(rc,ix,iy,6,1,'rgba(255,255,255,.18)');R(rc,ix+1,iy,4,3,'rgba(0,0,0,.28)');R(rc,ix+2,iy+1,2,1,'rgba(0,0,0,.45)');
+        R(rc,ix+1,iy+3,1,2,'#f1ede4');R(rc,ix+4,iy+3,1,2,'#f1ede4');R(rc,ix+1,iy+5,4,1,'rgba(0,0,0,.3)');R(rc,ix,iy+6,6,1,'rgba(0,0,0,.18)');R(rc,ix,iy+7,6,1,'rgba(0,0,0,.35)');}
+      else{R(rc,ix,iy,6,hh,col);R(rc,ix+2,iy,2,1,'rgba(0,0,0,.35)');R(rc,ix,iy+2,6,1,'rgba(255,255,255,.2)');R(rc,ix,iy+hh,6,1,'rgba(0,0,0,.3)');}}
   }
   // the shop name on the front window, read backwards from inside
   const F3={A:["010","101","111","101","101"],T:["111","010","010","010","010"],L:["100","100","100","100","111"],S:["011","100","010","001","110"]};
@@ -867,6 +869,7 @@ function pathClear(path){
 function takenTiles(){
   const t=[];for(const c of G.customers){if(c.state==='leave')continue;if(c.stand)t.push(c.stand);if(c.talk)t.push(c.talk);}
   for(const m of (G.messes||[]))t.push([m.c,m.r]);
+  for(const v of (G.viewers||[]))if(!v.out)t.push([Math.floor(v.x/T),Math.floor((v.y-3)/T)]);
   return t;
 }
 function talkFor(tc,tr,sec,taken){
@@ -1049,7 +1052,7 @@ function spawnCustomer(forced){
   const sec=ITEMS[rq.req[0]].section;
   const spot=pickStand(sec,kind==='self');
   if(!spot&&!forced)return null;
-  const [sc,sr]=spot?[spot.c,spot.r]:SPOTS[sec];
+  const [sc,sr]=spot?[spot.c,spot.r]:(SPOTS[sec]||[9,4]);
   const sx=colX(sc), sy=rowY(sr);
   const ex=sideX(),c={id:G.nextId++,kind,pers:pickPers(),x:ex,y:SIDE_Y,dir:ex<0?'right':'left',frame:0,ft:0,moving:true,state:'in',asked:false,
     req:rq.req,got:[],text:rq.text,patience:100,mood:null,moodT:0,idleT:0,
@@ -1550,6 +1553,7 @@ function target(){
     const ftc=Math.floor((cx+fx*10)/T),ftr=Math.floor((cy+fy*10)/T);
     const ms=(G.messes||[]).find(m=>(m.c===ptc&&m.r===ptr)||(m.c===ftc&&m.r===ftr));
     if(ms)return {kind:'mess',m:ms};
+    const vw=(G.viewers||[]).find(v=>Math.abs(v.x-(cx+fx*10))<7&&Math.abs(v.y-4-(cy+fy*10))<9);if(vw)return {kind:'viewer',v:vw};
     if(coffeeOn()&&ftc===10&&ftr===9)return {kind:'coffee'};
     if(G.packages>0&&((ptc===8&&ptr===2&&p.dir==='up')||(ftc===8&&(ftr===1||ftr===2)&&!(ptc===8&&ptr===2))))return {kind:'pkgs'};
     if(bucketAt(ftc,ftr))return {kind:'bucket',i:BUCKETS.findIndex(([a,b])=>a===ftc&&b===ftr)};
@@ -1593,6 +1597,7 @@ function hintFor(t){
   if(!t)return '';
   if(t.kind==='customer')return 'A · Talk';
   if(t.kind==='mess')return 'A · Clean up';
+  if(t.kind==='viewer')return 'A · Chat';
   if(t.kind==='pkgs')return `A · Packed orders (${G.packages})`;
   if(t.kind==='lean')return 'A · Lean board on wall';
   if(t.kind==='leaned')return 'A · Pick up board';
@@ -1755,6 +1760,7 @@ function interact(){
   const t=target();if(!t)return;
   if(t.kind==='customer')return talkTo(t.c);
   if(t.kind==='mess')return cleanMess(t.m);
+  if(t.kind==='viewer'){t.v.homeDir=t.v.homeDir||t.v.dir;t.v.dir={up:'down',down:'up',left:'right',right:'left'}[G.player.dir];t.v.talkT=performance.now();return say([{who:t.v.out?'Out front':'Art crowd',text:pick(t.v.out?ART_OUT:ART_IN)}]);}
   if(t.kind==='pkgs')return pkgMenu();
   if(t.kind==='bucket'){const B=G.buckets||(G.buckets=[0,0]);let n=0;while(G.hands.includes('pcase')&&B[t.i]<2){G.hands.splice(G.hands.indexOf('pcase'),1);B[t.i]++;n++;}
     const tot=B[0]+B[1];if(!n)return toast(B[t.i]>=2?'This bucket is full. Ice cold.':'Grab a case of drinks from the fridge downstairs.');sfx.grab();blip(1500,.05,'triangle',.04);
@@ -2967,7 +2973,7 @@ function devCode(){
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ok();if(e.key==='Escape')renderTitle();});
   $('devOk').addEventListener('click',ok);$('devCancel').addEventListener('click',()=>renderTitle());setTimeout(()=>inp.focus(),30);}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v90';
+const GAME_VERSION='v91';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
@@ -3086,14 +3092,17 @@ function startParty(after){
     window.__partyRoom=pr;}
   G.map='floor';setMap('floor');Object.assign(G.player,{x:colX(6),y:rowY(6),dir:'down',skate:false,walkSkate:false,stockBoard:false,air:0,vx:0,vy:0,emote:null,moving:false});G.hands=[];G.box=null;G.dbox=null;
 }
-function makeViewers(){const V=[],spots=[[8,4,'up',-3],[8.6,4,'up',4],[9.4,4,'up',-2],[10.2,4,'up',3],[9,5,'up',0],[7.4,4,'right',2],
+const ART_IN=["That Pier 7 photo takes me straight back. Those pads were everything.","China Banks before the skatestoppers. Lowkey historic.","The Fort Miley shot is so foggy. Perfect SF weather.","3rd & Army on 35mm. You can feel the grain.","That collab deck is way too nice to skate. I'm skating it anyway.","Is the zine signed? Asking for me.","I can't afford art but I can afford a doughnut.","My mom thinks this is a museum now.","Whoever shot these has been around forever.","I'd hang that print over my couch. If I had a couch.","Free coffee, real art, skate shop. Best night in San Mateo.","Is that a red dot on that one? Somebody already bought it?","I swear I'm in the background of one of these.","Tell the photographer the framing is crazy.","I came for the art, stayed for the maple bar."];
+const ART_OUT=["It's packed in there. We're waiting for the doughnuts to restock.","Who's the photographer? I need a print.","Bro, my board is in my car. Should I go grab it?","They should do one of these every month.","Somebody said there's a zine. Is it still in stock?","Too many people inside. Out here is the real show.","I parked like four blocks away. Worth it.","You work here? Tell them the art goes hard."];
+function makeViewers(){const V=[],spots=[[8,4,'up',-4],[8,4,'up',4],[8,5,'up',0],[9,6,'up',-2],[10,6,'left',2],
     [3,11,'right',0],[3.8,11,'left',0],[6.5,11,'up',0],[8.3,11,'right',0],[9.1,11,'left',0],[10.6,11,'down',0]];
-  spots.forEach(([c,r,dir,dx],i)=>{const lk=newLookParty();if(Math.random()<.3)lk.cap=null;V.push({x:c*T+8+dx,y:rowY(r)+(r===11?2:0),dir,look:lk,ph:Math.random()*6,
+  spots.forEach(([c,r,dir,dx],i)=>{const lk=newLookParty();if(Math.random()<.3)lk.cap=null;V.push({x:Math.round(c*T+8+dx),y:rowY(r)+(r===11?2:0),dir,homeDir:dir,look:lk,ph:Math.random()*6,
     hold:pick([null,'cup','cup','can','donut',null]),out:r===11,glass:Math.random()<.25});});
   return V;}
 function drawViewer(v){const t=performance.now()/1000;let dir=v.dir;
   if(!v.out){const k=Math.sin(t*.35+v.ph);if(k>.75)dir=v.x>9*T+8?'left':'right';}
   else{const k=Math.sin(t*.5+v.ph);if(k>.8)dir='down';}
+  if(v.talkT&&performance.now()-v.talkT<3000)dir=v.dir;else if(v.talkT)v.dir=v.homeDir||v.dir;
   const bob=Math.sin(t*2+v.ph)>.85?1:0;drawPerson(ctx,Math.round(v.x),Math.round(v.y)-bob,v.look,dir,0,false);
   const x=Math.round(v.x),y=Math.round(v.y)-bob;
   if(v.glass&&dir!=='up'){R(ctx,x-3,y-15,2,1,'#1d1f24');R(ctx,x+1,y-15,2,1,'#1d1f24');}
