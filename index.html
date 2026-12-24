@@ -83,6 +83,23 @@ body{overflow-x:hidden}
 .lv span{font-size:13px}
 .lv small{font-size:11px;color:var(--dim);line-height:1.25}
 .lv[disabled]{opacity:.45;cursor:default;border-color:var(--line)}
+#overlay:has(.tgrid){gap:8px;padding:10px 12px;justify-content:center}
+.tgrid{display:grid!important;grid-template-columns:repeat(3,1fr);gap:5px;width:min(100%,380px)}
+.tgrid .lv{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:5px 7px;min-width:0}
+.tgrid .lv b{font-size:9px;grid-row:auto}
+.tgrid .lv span{font-size:12px;line-height:1.15;white-space:normal}
+.tgrid .lv small{font-size:10px;color:var(--dim)}
+.tgrid .lv i{font-size:10px;line-height:1.15}
+.tgrid .lv[disabled]{opacity:.6}
+.tchars{width:min(100%,380px)!important}
+.tchars .chr{flex-direction:row;justify-content:center;gap:6px;padding:4px 6px}
+.tchars .chr canvas{width:30px;height:35px}
+.tchars .chr div{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+.tchars .chr small{text-align:left}
+.trow{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.trow .sv{font-size:10px;padding:9px 11px}
+.tfoot{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:10px;color:var(--dim)}
+.tfoot .sv{font-size:9px;padding:5px 8px}
 .lv:not([disabled]):hover{background:#2c313b}
 .lv:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .tray .wide{grid-column:1/-1}
@@ -3030,7 +3047,7 @@ function devCode(){
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ok();if(e.key==='Escape')renderTitle();});
   $('devOk').addEventListener('click',ok);$('devCancel').addEventListener('click',()=>renderTitle());setTimeout(()=>inp.focus(),30);}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v102';
+const GAME_VERSION='v103';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
@@ -3049,11 +3066,10 @@ function renderTitle(){
   const dev=readDev(),done=readDone(),un=dev||done?LEVELS.length:readUnlocked();
   overlay.innerHTML=`<h2>SALTA <span>SHIFT</span></h2><p class="rules"><span>Run the shop. Hit the <b>sales goal</b>,</span><span>or make it to <b>7 PM</b> with at least <b>3 stars</b>,</span><span>to unlock the next day.</span></p>
     <div class="csel">CHARACTER SELECT</div>
-    <div class="chars">${CHARS.map((C,i)=>`<button class="chr${i===readChar()?' on':''}" data-c="${i}" aria-label="Play as ${C.name}"><canvas width="24" height="28"></canvas>${C.name}<small>${C.tag}</small></button>`).join('')}</div>
-    <div class="levels">${LEVELS.map(L=>`<button class="lv" data-l="${L.n}"${L.n>un?' disabled':''}><b>DAY ${L.n}</b><span>${L.name}</span><small>${L.n>un?'Locked':`Goal $${L.target} · ${L.goal}`}</small>${L.n>un&&newProducts(L.n).length?`<i>${newProducts(L.n).join(' · ')}</i>`:''}</button>`).join('')}</div>
-    ${dev||done?'<button class="go alt" id="devBreak">BONUS: STREET RUN</button><button class="go alt" id="devSchool">BONUS: SCHOOLYARD</button>':''}
-    <button class="go alt" id="loadTitle">LOAD SAVE</button>
-    <button class="sv" id="devBtn" style="font-size:9px;padding:6px 10px">DEV MODE: ${dev?'ON · ALL DAYS OPEN':'OFF'}</button><p id="best"></p><p style="font-size:9px;opacity:.5;margin:2px 0 0">${GAME_VERSION}</p>`;
+    <div class="chars tchars">${CHARS.map((C,i)=>`<button class="chr${i===readChar()?' on':''}" data-c="${i}" aria-label="Play as ${C.name}"><canvas width="24" height="28"></canvas><div>${C.name}<small>${C.tag}</small></div></button>`).join('')}</div>
+    <div class="levels tgrid">${LEVELS.map(L=>`<button class="lv" data-l="${L.n}"${L.n>un?' disabled':''} title="${L.goal}"><b>DAY ${L.n}</b><span>${L.name}</span>${L.n>un?(newProducts(L.n).length?`<i>${newProducts(L.n).join(' · ')}</i>`:'<small>Locked</small>'):`<small>Goal $${L.target}</small>`}</button>`).join('')}</div>
+    <div class="trow">${dev||done?'<button class="sv" id="devBreak">BONUS: STREET RUN</button><button class="sv" id="devSchool">BONUS: SCHOOLYARD</button>':''}<button class="sv" id="loadTitle">LOAD SAVE</button></div>
+    <div class="tfoot"><button class="sv" id="devBtn">DEV MODE: ${dev?'ON':'OFF'}</button><span id="best"></span><span style="opacity:.5">${GAME_VERSION}</span></div>`;
   $('devBtn').addEventListener('click',()=>{if(dev){writeDev(false);return renderTitle();}devCode();});
   if($('devBreak'))$('devBreak').addEventListener('click',()=>startBreak(null,'street'));
   if($('devSchool'))$('devSchool').addEventListener('click',()=>startBreak(null,'school'));
@@ -3066,10 +3082,9 @@ function renderTitle(){
 }
 function fitRules(){const el=overlay.querySelector('.rules');if(!el)return;el.style.fontSize='';let fs=parseFloat(getComputedStyle(el).fontSize);
   while(el.scrollWidth>el.clientWidth+1&&fs>7){fs-=.5;el.style.fontSize=fs+'px';}}
-function fitOverlay(){if(overlay.hidden)return;const kids=[...overlay.children],lvl=overlay.querySelectorAll('.lv').length>3?overlay.querySelector('.levels'):null;kids.forEach(k=>k.style.zoom='');if(lvl){lvl.style.maxHeight='';lvl.style.overflowY='';}overlay.style.gap='';overlay.scrollTop=0;
+function fitOverlay(){if(overlay.hidden)return;const kids=[...overlay.children];kids.forEach(k=>k.style.zoom='');overlay.style.gap='';overlay.scrollTop=0;
   const fits=()=>overlay.scrollHeight<=overlay.clientHeight+1;if(fits())return;
   overlay.style.gap='6px';if(fits())return;
-  if(lvl){const room=overlay.clientHeight-(overlay.scrollHeight-lvl.offsetHeight)-2;lvl.style.maxHeight=Math.max(room,150)+'px';lvl.style.overflowY='auto';lvl.style.flex='none';if(fits())return;}
   let lo=.4,hi=1;for(let i=0;i<9;i++){const m=(lo+hi)/2;kids.forEach(k=>k.style.zoom=m);if(fits())lo=m;else hi=m;}
   kids.forEach(k=>k.style.zoom=lo);}
 let fitOvT=0;const fitOvSoon=()=>{cancelAnimationFrame(fitOvT);fitOvT=requestAnimationFrame(()=>{if(ui==='title')fitRules();fitOverlay();});};
