@@ -2125,6 +2125,7 @@ function updateHud(){
   if(G.web)G.web.open.forEach(o=>rows.push(`<div class="tk"><span class="dot" style="background:#f2c14e"></span><span><em>Web #${o.id}${o.danny?' · Danny':''}</em> ${o.items.map(k=>ITEMS[k].label).join(', ')}</span></div>`));
   G._tkFull=CS.map(c=>{const nm=nameOf(c);
     if(c.state==='queue')return [c.look.shirt,nm,c.release&&!c.got.length?`${REL.name} size ${c.size}`:'Ready to pay at the register'];
+    if(!c.req.length)return [c.look.shirt,nm,c.release?`${REL.name} size ${c.size}`:'<em>Browsing</em>'];
     const g=c.got.slice();return [c.look.shirt,nm,c.req.map(k=>{const i=g.indexOf(k);if(i>=0){g.splice(i,1);return `<s>${ITEMS[k].label}</s>`;}return ITEMS[k].label;}).join(', ')];});
   (G.holds||[]).forEach(h=>G._tkFull.push(['#9aa1ad',`Hold · ${h.name}`,h.shelved?`<s>${ITEMS[h.item].label}</s> on the hold shelf`:ITEMS[h.item].label]));
   if(G.web)G.web.open.forEach(o=>G._tkFull.push(['#f2c14e',`Web #${o.id} · ${o.name}`,o.items.map(k=>ITEMS[k].label).join(', ')]));
@@ -3029,7 +3030,7 @@ function devCode(){
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ok();if(e.key==='Escape')renderTitle();});
   $('devOk').addEventListener('click',ok);$('devCancel').addEventListener('click',()=>renderTitle());setTimeout(()=>inp.focus(),30);}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v101';
+const GAME_VERSION='v102';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
@@ -3075,6 +3076,14 @@ let fitOvT=0;const fitOvSoon=()=>{cancelAnimationFrame(fitOvT);fitOvT=requestAni
 new MutationObserver(fitOvSoon).observe(overlay,{childList:true,attributes:true,attributeFilter:['hidden']});
 addEventListener('resize',fitOvSoon);
 if(window.ResizeObserver)new ResizeObserver(fitOvSoon).observe(overlay);
+function fitBox(){if(box.hidden)return;const kids=[...box.children];kids.forEach(k=>k.style.zoom='');box.style.maxHeight='';
+  const sc=[...box.querySelectorAll('.lines,.opts')],fits=()=>box.scrollHeight<=box.clientHeight+1&&sc.every(e=>e.scrollHeight<=e.clientHeight+1);
+  if(fits())return;box.style.maxHeight='94%';if(fits())return;
+  let lo=.45,hi=1;for(let i=0;i<9;i++){const m=(lo+hi)/2;kids.forEach(k=>k.style.zoom=m);if(fits())lo=m;else hi=m;}
+  kids.forEach(k=>k.style.zoom=lo);const el=box.querySelector('.opt.sel');if(el)el.scrollIntoView({block:'nearest'});}
+let fitBxT=0;const fitBxSoon=()=>{cancelAnimationFrame(fitBxT);fitBxT=requestAnimationFrame(fitBox);};
+new MutationObserver(fitBxSoon).observe(box,{childList:true,attributes:true,attributeFilter:['hidden','class']});
+addEventListener('resize',fitBxSoon);
 function setupRelease(kind){
   const board=kind==='board',stash=board?{'8.0':2,'8.25':3,'8.5':2}:{8:1,9:2,10:3,11:1},pool=board?BOARD_RELEASES:RELEASES,lk=board?'atlas-shift-brel':'atlas-shift-rel';
   let last=-1,ri;try{last=+(localStorage.getItem(lk)??-1);}catch(_){}
