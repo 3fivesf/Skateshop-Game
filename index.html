@@ -3029,7 +3029,7 @@ function devCode(){
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ok();if(e.key==='Escape')renderTitle();});
   $('devOk').addEventListener('click',ok);$('devCancel').addEventListener('click',()=>renderTitle());setTimeout(()=>inp.focus(),30);}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v100';
+const GAME_VERSION='v101';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
@@ -3065,7 +3065,16 @@ function renderTitle(){
 }
 function fitRules(){const el=overlay.querySelector('.rules');if(!el)return;el.style.fontSize='';let fs=parseFloat(getComputedStyle(el).fontSize);
   while(el.scrollWidth>el.clientWidth+1&&fs>7){fs-=.5;el.style.fontSize=fs+'px';}}
-addEventListener('resize',()=>{if(ui==='title')fitRules();});
+function fitOverlay(){if(overlay.hidden)return;const kids=[...overlay.children],lvl=overlay.querySelectorAll('.lv').length>3?overlay.querySelector('.levels'):null;kids.forEach(k=>k.style.zoom='');if(lvl){lvl.style.maxHeight='';lvl.style.overflowY='';}overlay.style.gap='';overlay.scrollTop=0;
+  const fits=()=>overlay.scrollHeight<=overlay.clientHeight+1;if(fits())return;
+  overlay.style.gap='6px';if(fits())return;
+  if(lvl){const room=overlay.clientHeight-(overlay.scrollHeight-lvl.offsetHeight)-2;lvl.style.maxHeight=Math.max(room,150)+'px';lvl.style.overflowY='auto';lvl.style.flex='none';if(fits())return;}
+  let lo=.4,hi=1;for(let i=0;i<9;i++){const m=(lo+hi)/2;kids.forEach(k=>k.style.zoom=m);if(fits())lo=m;else hi=m;}
+  kids.forEach(k=>k.style.zoom=lo);}
+let fitOvT=0;const fitOvSoon=()=>{cancelAnimationFrame(fitOvT);fitOvT=requestAnimationFrame(()=>{if(ui==='title')fitRules();fitOverlay();});};
+new MutationObserver(fitOvSoon).observe(overlay,{childList:true,attributes:true,attributeFilter:['hidden']});
+addEventListener('resize',fitOvSoon);
+if(window.ResizeObserver)new ResizeObserver(fitOvSoon).observe(overlay);
 function setupRelease(kind){
   const board=kind==='board',stash=board?{'8.0':2,'8.25':3,'8.5':2}:{8:1,9:2,10:3,11:1},pool=board?BOARD_RELEASES:RELEASES,lk=board?'atlas-shift-brel':'atlas-shift-rel';
   let last=-1,ri;try{last=+(localStorage.getItem(lk)??-1);}catch(_){}
