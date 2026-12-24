@@ -84,20 +84,21 @@ body{overflow-x:hidden}
 .lv small{font-size:11px;color:var(--dim);line-height:1.25}
 .lv[disabled]{opacity:.45;cursor:default;border-color:var(--line)}
 #overlay:has(.tgrid){gap:8px;padding:10px 12px;justify-content:center}
-.tgrid{display:grid!important;grid-template-columns:repeat(3,1fr);gap:5px;width:min(100%,380px)}
-.tgrid .lv{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:5px 7px;min-width:0}
-.tgrid .lv b{font-size:9px;grid-row:auto}
-.tgrid .lv span{font-size:12px;line-height:1.15;white-space:normal}
-.tgrid .lv small{font-size:10px;color:var(--dim)}
-.tgrid .lv i{font-size:10px;line-height:1.15}
+.tgrid,.tchars,.trow{width:min(100%,384px)!important;box-sizing:border-box}
+.tgrid{display:grid!important;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:6px}
+.tgrid .lv{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;padding:6px 4px;min-width:0;box-sizing:border-box}
+.tgrid .lv b{font-size:9px;grid-row:auto;letter-spacing:1px}
+.tgrid .lv span{font-size:12px;line-height:1.1;white-space:nowrap}
+.tgrid .lv small,.tgrid .lv i{font-size:10px;line-height:1.2}
+.tgrid .lv small{color:var(--dim)}
 .tgrid .lv[disabled]{opacity:.6}
-.tchars{width:min(100%,380px)!important}
-.tchars .chr{flex-direction:row;justify-content:center;gap:6px;padding:4px 6px}
+.tchars{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px}
+.tchars .chr{display:grid;grid-template-columns:30px 1fr;align-items:center;column-gap:7px;padding:5px 8px;box-sizing:border-box;min-width:0}
 .tchars .chr canvas{width:30px;height:35px}
-.tchars .chr div{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
-.tchars .chr small{text-align:left}
-.trow{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.trow .sv{font-size:10px;padding:9px 11px}
+.tchars .chr div{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;min-width:0}
+.tchars .chr small{text-align:left;line-height:1.25}
+.trow{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.trow .sv{font-size:9px;padding:9px 4px;white-space:nowrap}
 .tfoot{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:10px;color:var(--dim)}
 .tfoot .sv{font-size:9px;padding:5px 8px}
 .lv:not([disabled]):hover{background:#2c313b}
@@ -175,7 +176,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 .box.compact{max-height:50%;font-size:clamp(11px,3vw,14px);padding:7px 9px;gap:3px}
 .box.compact .opt{padding:3px 6px}
 .box.compact .who{font-size:clamp(7px,1.9vw,9px)}
-.pad{display:flex;justify-content:space-between;align-items:center;padding:0 6px;touch-action:none;margin-top:auto}
+.pad{display:flex;justify-content:space-between;align-items:center;padding:0 6px 28px;touch-action:none;margin-top:auto}
 .dpad{position:relative;width:111px;height:111px;touch-action:none}
 .dpad span{position:absolute;background:#2c313b;border:3px solid #0b0c0f;box-shadow:inset 0 -4px 0 rgba(0,0,0,.35)}
 .dpad .u,.dpad .d{left:37px;width:37px;height:40px}
@@ -1681,8 +1682,8 @@ function renderBox(){
       (pk.prompt?`<div>${pk.prompt}</div>`:'')+
       `<div class="opts">${pk.options.map((o,i)=>`<button class="opt${i===pk.sel?' sel':''}" id="opt${i}" data-i="${i}"><span>${o.label}</span><span>${o.right||''}</span></button>`).join('')}</div>`+
       `<div class="foot">A pick · B back</div>`);
-    const el=$('opt'+pk.sel);if(el)el.scrollIntoView({block:'nearest'});
-  }
+    fitBox();const el=$('opt'+pk.sel);if(el)el.scrollIntoView({block:'nearest'});
+  }else{[...box.children].forEach(k=>k.style.zoom='');box.style.maxHeight='';}
 }
 function closeBox(){box.hidden=true;box.innerHTML='';ui=PT&&PT.phase==='party'?'party':'play';}
 function advanceDialog(){
@@ -3047,7 +3048,7 @@ function devCode(){
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ok();if(e.key==='Escape')renderTitle();});
   $('devOk').addEventListener('click',ok);$('devCancel').addEventListener('click',()=>renderTitle());setTimeout(()=>inp.focus(),30);}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v103';
+const GAME_VERSION='v104';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
@@ -3066,9 +3067,9 @@ function renderTitle(){
   const dev=readDev(),done=readDone(),un=dev||done?LEVELS.length:readUnlocked();
   overlay.innerHTML=`<h2>SALTA <span>SHIFT</span></h2><p class="rules"><span>Run the shop. Hit the <b>sales goal</b>,</span><span>or make it to <b>7 PM</b> with at least <b>3 stars</b>,</span><span>to unlock the next day.</span></p>
     <div class="csel">CHARACTER SELECT</div>
-    <div class="chars tchars">${CHARS.map((C,i)=>`<button class="chr${i===readChar()?' on':''}" data-c="${i}" aria-label="Play as ${C.name}"><canvas width="24" height="28"></canvas><div>${C.name}<small>${C.tag}</small></div></button>`).join('')}</div>
-    <div class="levels tgrid">${LEVELS.map(L=>`<button class="lv" data-l="${L.n}"${L.n>un?' disabled':''} title="${L.goal}"><b>DAY ${L.n}</b><span>${L.name}</span>${L.n>un?(newProducts(L.n).length?`<i>${newProducts(L.n).join(' · ')}</i>`:'<small>Locked</small>'):`<small>Goal $${L.target}</small>`}</button>`).join('')}</div>
-    <div class="trow">${dev||done?'<button class="sv" id="devBreak">BONUS: STREET RUN</button><button class="sv" id="devSchool">BONUS: SCHOOLYARD</button>':''}<button class="sv" id="loadTitle">LOAD SAVE</button></div>
+    <div class="chars tchars">${CHARS.map((C,i)=>`<button class="chr${i===readChar()?' on':''}" data-c="${i}" aria-label="Play as ${C.name}"><canvas width="24" height="28"></canvas><div>${C.name}<small>${C.tag.replace(/ (?=\S+$)/,'<br>')}</small></div></button>`).join('')}</div>
+    <div class="levels tgrid">${LEVELS.map(L=>`<button class="lv" data-l="${L.n}"${L.n>un?' disabled':''} title="${L.goal}"><b>DAY ${L.n}</b><span>${L.name}</span>${L.n>un?(newProducts(L.n).length?`<i>New ${newProducts(L.n).map(x=>x.replace(/^New /,'')).join(' + ')}</i>`:'<small>Locked</small>'):`<small>Goal $${L.target}</small>`}</button>`).join('')}</div>
+    <div class="trow">${dev||done?'<button class="sv" id="devBreak">STREET RUN</button><button class="sv" id="devSchool">SCHOOLYARD</button>':''}<button class="sv" id="loadTitle">LOAD SAVE</button></div>
     <div class="tfoot"><button class="sv" id="devBtn">DEV MODE: ${dev?'ON':'OFF'}</button><span id="best"></span><span style="opacity:.5">${GAME_VERSION}</span></div>`;
   $('devBtn').addEventListener('click',()=>{if(dev){writeDev(false);return renderTitle();}devCode();});
   if($('devBreak'))$('devBreak').addEventListener('click',()=>startBreak(null,'street'));
@@ -3091,13 +3092,13 @@ let fitOvT=0;const fitOvSoon=()=>{cancelAnimationFrame(fitOvT);fitOvT=requestAni
 new MutationObserver(fitOvSoon).observe(overlay,{childList:true,attributes:true,attributeFilter:['hidden']});
 addEventListener('resize',fitOvSoon);
 if(window.ResizeObserver)new ResizeObserver(fitOvSoon).observe(overlay);
-function fitBox(){if(box.hidden)return;const kids=[...box.children];kids.forEach(k=>k.style.zoom='');box.style.maxHeight='';
+function fitBox(){if(box.hidden||ui!=='picker')return;const kids=[...box.children];kids.forEach(k=>k.style.zoom='');box.style.maxHeight='';
   const sc=[...box.querySelectorAll('.lines,.opts')],fits=()=>box.scrollHeight<=box.clientHeight+1&&sc.every(e=>e.scrollHeight<=e.clientHeight+1);
   if(fits())return;box.style.maxHeight='94%';if(fits())return;
   let lo=.45,hi=1;for(let i=0;i<9;i++){const m=(lo+hi)/2;kids.forEach(k=>k.style.zoom=m);if(fits())lo=m;else hi=m;}
   kids.forEach(k=>k.style.zoom=lo);const el=box.querySelector('.opt.sel');if(el)el.scrollIntoView({block:'nearest'});}
 let fitBxT=0;const fitBxSoon=()=>{cancelAnimationFrame(fitBxT);fitBxT=requestAnimationFrame(fitBox);};
-new MutationObserver(fitBxSoon).observe(box,{childList:true,attributes:true,attributeFilter:['hidden','class']});
+new MutationObserver(()=>{if(ui==='picker')fitBox();}).observe(box,{attributes:true,attributeFilter:['class']});
 addEventListener('resize',fitBxSoon);
 function setupRelease(kind){
   const board=kind==='board',stash=board?{'8.0':2,'8.25':3,'8.5':2}:{8:1,9:2,10:3,11:1},pool=board?BOARD_RELEASES:RELEASES,lk=board?'atlas-shift-brel':'atlas-shift-rel';
