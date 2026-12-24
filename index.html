@@ -68,8 +68,8 @@ body{overflow-x:hidden}
 #overlay p.rules{margin:2px 0 10px;line-height:1.6;text-align:center;flex:none;align-self:stretch;max-width:none}
 .rules span{display:block;white-space:nowrap}
 .rules b{color:var(--gold);font-weight:inherit}
-.tutglow{position:relative;z-index:2;outline:2px solid var(--gold);outline-offset:2px;animation:tutpulse .7s ease-in-out infinite alternate}
-@keyframes tutpulse{from{box-shadow:0 0 0 0 rgba(242,193,78,0)}to{box-shadow:0 0 14px 4px rgba(242,193,78,.75)}}
+.tutglow{position:relative;z-index:2;outline:2px solid #a6ff2e;outline-offset:2px;animation:tutpulse .7s ease-in-out infinite alternate}
+@keyframes tutpulse{from{box-shadow:0 0 0 0 rgba(166,255,46,0)}to{box-shadow:0 0 14px 4px rgba(166,255,46,.8)}}
 .csel{font-family:var(--pix);font-size:10px;letter-spacing:1px;color:var(--accent);margin:0 0 4px}
 .chars{display:flex;gap:6px;width:min(100%,330px)}
 .chr{all:unset;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;background:var(--panel);border:2px solid var(--line);font-family:var(--pix);font-size:10px}
@@ -538,10 +538,11 @@ function drawRoom(){
         }
         break;}
       case 'U':
-        rightWall(x,y);R(rc,x+3,y,13,16,'#3b3f4c');
-        for(let k=0;k<4;k++)R(rc,x+5+k*3,y,1,16,'#2a2d38');
+        rightWall(x,y);R(rc,x+3,y,13,16,'#5a5550');R(rc,x+3,y,13,1,'#6c6660');R(rc,x+3,y+15,13,1,'#3e3a36');
+        R(rc,x+12,y+2,3,12,'#d6dde3');R(rc,x+12,y+2,3,1,'#f4f1ea');R(rc,x+13,y+3,1,10,'#bfe6ef');R(rc,x+12,y+14,3,1,'#8a8f99');
+        R(rc,x+5,y+9,5,3,WOOD_LT);R(rc,x+5,y+12,1,2,WOOD);R(rc,x+9,y+12,1,2,WOOD);
+        R(rc,x+6,y+2,1,1,'#c4c9d1');R(rc,x+5,y+3,3,4,'#3f7fd6');R(rc,x+5,y+3,3,1,'#2c5fa8');
         R(rc,x+2,y,1,16,'#c4c9d1');
-        if(tileAt(c,r+1)!=='U')R(rc,x+3,y+13,13,3,'#2a2d38');
         break;
       case 'Z':{
         R(rc,x,y,16,5,'#d9d2c5');R(rc,x,y+5,16,11,'#f4f1ea');R(rc,x,y+15,16,1,WHITE_SH);
@@ -562,9 +563,17 @@ function drawRoom(){
         break;
       case 'C':
         whiteCounter(x,y);R(rc,x+1,y+1,14,11,'#bfe6ef');R(rc,x+1,y+1,14,1,'#ffffff');R(rc,x+1,y+11,14,1,'#9fd0dc');
-        if(c===3){[[2,2],[8,2],[2,7],[8,7]].forEach(([a,b])=>{R(rc,x+a+1,y+b,4,4,'#f4f1ea');R(rc,x+a,y+b+1,6,2,'#f4f1ea');R(rc,x+a+2,y+b+1,2,2,'#b8bcc4');});}
-        else if(c===4){[3,8].forEach(b=>{R(rc,x+2,y+b+1,12,1,'#8b919c');R(rc,x+7,y+b,2,3,'#6b717c');R(rc,x+2,y+b,2,3,'#26282e');R(rc,x+12,y+b,2,3,'#26282e');});}
-        else{R(rc,x+2,y+2,4,8,'#1d1f24');R(rc,x+7,y+3,2,7,'#f1ede4');R(rc,x+10,y+3,2,7,'#d6453d');[[13,3,'#f2c14e'],[13,6,'#2bb3a3'],[13,9,'#e46aa6']].forEach(([a,b,col])=>R(rc,x+a,y+b,2,2,col));}
+        if(c===3){[[2,2,'#d6453d'],[8,2,'#d6453d'],[2,7,'#3f7fd6'],[8,7,'#f2c14e']].forEach(([a,b,g])=>{const X=x+a,Y=y+b;
+            R(rc,X+1,Y,3,1,'#f4f1ea');R(rc,X,Y+1,5,3,'#f4f1ea');R(rc,X+1,Y+4,3,1,'#e2ddd2');R(rc,X+4,Y+1,1,3,'#e2ddd2');
+            R(rc,X+1,Y+1,3,3,g);R(rc,X+2,Y+2,1,1,'#3a3d45');R(rc,X+1,Y+1,1,1,'rgba(255,255,255,.5)');});}
+        else if(c===4){[2,7].forEach(b=>{const Y=y+b;
+            R(rc,x+5,Y,6,2,'#8b919c');R(rc,x+7,Y,2,1,'#5a5f69');
+            R(rc,x+3,Y+2,10,2,'#c4c9d1');R(rc,x+3,Y+2,10,1,'#e6e8ec');R(rc,x+6,Y+3,4,1,'#9aa1ad');
+            R(rc,x+7,Y+4,2,1,'#d6453d');R(rc,x+1,Y+2,2,2,'#4a4f5a');R(rc,x+13,Y+2,2,2,'#4a4f5a');});}
+        else{R(rc,x+2,y+2,5,7,'#f4f1ea');R(rc,x+2,y+2,5,2,'#d6453d');R(rc,x+3,y+5,3,3,'#8a8f99');R(rc,x+3,y+5,3,1,'#5f97b5');R(rc,x+7,y+2,1,7,'rgba(0,0,0,.18)');
+          R(rc,x+8,y+2,5,5,'#2f6b4f');R(rc,x+9,y+3,3,3,'#f2c14e');R(rc,x+12,y+3,2,4,'#1d1f24');R(rc,x+13,y+4,1,2,'#d6453d');
+          R(rc,x+8,y+8,5,2,'#8e1f2b');R(rc,x+8,y+8,5,1,'#b04456');R(rc,x+12,y+8,1,2,'#f1ede4');
+          [[14,8,'#2bb3a3'],[14,10,'#e46aa6']].forEach(([a,b,col])=>{R(rc,x+a,y+b-1,1,1,'#c4c9d1');R(rc,x+a,y+b,1,1,col);});}
         break;
       case 'T': case 'J': floor(x,y,c,r); break;
       case 'Y':
@@ -1613,7 +1622,7 @@ function hintFor(t){
   if(ch==='M')return holdOpts().length?'A · Put on hold':G.release?'A · Release boxes':G.web&&G.web.open.length?'A · Box web order':'A · Desk';
   if(ch==='g')return G.phone&&G.phone.ring>0?'A · Answer phone':'A · Phone';
   if(ch==='V')return 'A · TV';
-  if(ch==='U')return 'A · Fitting room';
+  if(ch==='U')return G.drapeOpen?'A · Close curtain':'A · Open curtain';
   if(ch==='Z')return G.level>=6?'A · Art for sale':'A · Gallery wall';
   if(ch==='N')return 'A · Window';
   if(STATIONS[ch]&&G.map==='stock'){const sp=stockSpot(t.tc,t.tr);if(!sp&&ch==='x')return 'A · Empty shelf';return 'A · '+(sp?dName(sp.key)+(sp.sec==='shoes'?'':' stock'):STATION_NAMES[ch]);}
@@ -1789,7 +1798,7 @@ function interact(){
   if(ch==='M')return deskAction();
   if(ch==='g')return phoneAction();
   if(ch==='V')return say([{who:'TV',text:'Skate videos on loop all day.'}]);
-  if(ch==='U')return say([{who:'Fitting room',text:'Curtain fitting room. Customers can try on clothes back here.'}]);
+  if(ch==='U'){G.drapeOpen=!G.drapeOpen;blip(G.drapeOpen?620:480,.06,'triangle',.03,G.drapeOpen?200:-200);return toast(G.drapeOpen?'Pulled the fitting room curtain open.':'Closed the fitting room curtain.');}
   if(ch==='Z'&&G.level>=6)return artWall();
   if(ch==='Z')return say([{who:'Gallery wall',text:'Salta doubles as an art gallery. The work on this wall changes with each show. The fitting room and stock room are behind it.'}]);
   if(ch==='N')return say([{who:'Window bench',text:'Where the regulars hang out. Open 11 to 7, every day.'}]);
@@ -2104,6 +2113,8 @@ function updateHud(){
 /* ---------- loop ---------- */
 const MIN_PER_SEC=2.4;
 function update(dt){
+  if(!G.over&&!tutLoad().upsInfo&&G.delivery&&G.delivery.boxes.length&&!G.dbox){tutDone('upsInfo');return say([{who:'UPS delivery',text:'UPS just dropped boxes by the back room door. Grab one from the pile and take it downstairs.'},{who:'UPS delivery',text:'Each box has a tag like TEE, HOOD or VANS. Put it on the back room shelf with the matching tag. The pile and the shelf will light up to show you.'}]);}
+  if(!G.over&&G.level>=3&&!tutLoad().webInfo&&G.web&&G.web.inbox){tutDone('webInfo');return say([{who:'Web order',text:'Ding! An online order came in. Step 1: print it at the printer by the music.'},{who:'Web order',text:'Step 2: pull the items on the order from the shelves. Step 3: box it at the desk. Packed boxes stack by the back room door.'},{who:'Web order',text:HN('Tap the packed boxes to have Danny run them to the post office, or they ship after close.')}]);}
   if(!G.over&&!tutLoad().tickets&&G.customers.some(c=>c.asked&&!c.carry&&!c.hold&&c.req&&c.req.length&&c.state==='wait'))return tkTutorial();
   G.minute+=dt*(LV().clock||MIN_PER_SEC);
   if(G.minute>=480){G.minute=480;if(!G.closed){G.closed=true;if(G.release)breakLine(false);toast("It's 7:00 PM. Doors are locked, shift's over.");}if(!G.over){endShift();return;}}
@@ -2196,6 +2207,7 @@ function render(){
     if(rg){const a=Math.floor(now/250)%2;R(ctx,x+1,y+2-a,1,2,'#f2c14e');R(ctx,x+11,y+2-a,1,2,'#f2c14e');R(ctx,x+2,y-a,1,1,'#f2c14e');R(ctx,x+10,y-a,1,1,'#f2c14e');}
     if(G.drink&&!G.release){R(ctx,x+10,y+5,4,5,'#c9a27a');R(ctx,x+10,y+5,4,1,'#f4f1ea');R(ctx,x+11,y+7,2,1,'#a77d55');R(ctx,x+12,y+2,1,3,'#2bb3a3');}
     const W=G.web;if(W&&W.inbox){R(ctx,T+11,T+5,4,3,'#ffffff');if(Math.floor(now/300)%2)R(ctx,T+14,T+12,1,1,'#4fc47f');if(G.map!=='stock')drawBubble(T+13,T+24-Math.floor(Math.sin(now/200)*1.5),'!');}
+    drawCurtain();
     const np=Math.min(6,G.packages||0);for(let i=0;i<np;i++){const bx=8*T+1+(i%3)*5,by=2*T+1-Math.floor(i/3)*3;R(ctx,bx,by,5,4,'#b98c58');R(ctx,bx,by,5,1,'#d9b073');R(ctx,bx+1,by+2,2,1,'#f4f1ea');R(ctx,bx,by+3,5,1,'#8a5f34');}
     if(G.delivery&&G.delivery.boxes.length){const mx=9*T,my=2*T,pulse=(Math.sin(now/180)+1)/2,on=Math.floor(G.player.x/T)===9&&Math.floor((G.player.y-3)/T)===2,col='#f2c14e';
       ctx.globalAlpha=on?.9:.35+pulse*.45;R(ctx,mx+2,my+2,12,12,'rgba(0,0,0,.25)');
@@ -2426,10 +2438,17 @@ function tkTutorial(){tutDone('tickets');const tk=$('tickets').closest('.col'),t
   say([{who:'Tickets',text:'This is your Tickets list. Every customer request lands here with their name and what they want. Items cross out as you hand them over.'}],()=>{
     tk.classList.remove('tutglow');td.classList.add('tutglow');
     say([{who:'To do',text:'This is your To Do list. The most urgent customer is always on top, plus anything else that needs doing. Tap it for quick actions.'}],()=>td.classList.remove('tutglow'));});}
-function drawTutor(){const tg=tutTarget();if(!tg)return;glow(tg.x,tg.y,tg.w,tg.h,'#f2c14e');
+const TUT_C='#a6ff2e';
+function drawTutor(){const tg=tutTarget();if(!tg)return;glow(tg.x,tg.y,tg.w,tg.h,TUT_C);
   const b=Math.round(Math.abs(Math.sin(performance.now()/180))*3),ax=Math.round(tg.x+tg.w/2),ay=Math.max(1,tg.y-8-b);
-  R(ctx,ax-3,ay-1,7,1,'#0b0c0f');R(ctx,ax-3,ay,7,1,'#f2c14e');R(ctx,ax-2,ay+1,5,1,'#f2c14e');R(ctx,ax-1,ay+2,3,1,'#f2c14e');R(ctx,ax,ay+3,1,1,'#f2c14e');
+  R(ctx,ax-3,ay-1,7,1,'#0b0c0f');R(ctx,ax-3,ay,7,1,TUT_C);R(ctx,ax-2,ay+1,5,1,TUT_C);R(ctx,ax-1,ay+2,3,1,TUT_C);R(ctx,ax,ay+3,1,1,TUT_C);
   R(ctx,ax-4,ay,1,1,'#0b0c0f');R(ctx,ax+4,ay,1,1,'#0b0c0f');R(ctx,ax-3,ay+1,1,1,'#0b0c0f');R(ctx,ax+3,ay+1,1,1,'#0b0c0f');R(ctx,ax-2,ay+2,1,1,'#0b0c0f');R(ctx,ax+2,ay+2,1,1,'#0b0c0f');R(ctx,ax-1,ay+3,1,1,'#0b0c0f');R(ctx,ax+1,ay+3,1,1,'#0b0c0f');R(ctx,ax,ay+4,1,1,'#0b0c0f');}
+function drawCurtain(){const x=11*T,y=2*T,C1='#7a2b3a',C2='#5e1f2c',C3='#9a3f50';
+  R(ctx,x+2,y,1,16,'#c4c9d1');
+  if(G.drapeOpen){for(let k=0;k<5;k++){R(ctx,x+3,y+k*1,1,1,'#c4c9d1');}
+    R(ctx,x+3,y,4,16,C1);for(let k=0;k<16;k+=2)R(ctx,x+3,y+k,4,1,C2);R(ctx,x+6,y,1,16,C3);R(ctx,x+3,y+15,4,1,C2);return;}
+  R(ctx,x+3,y,13,16,C1);for(let k=0;k<13;k+=3){R(ctx,x+3+k,y,1,16,C2);R(ctx,x+4+k,y,1,16,C3);}
+  for(let k=0;k<16;k+=3)R(ctx,x+2,y+k,2,1,'#e6e8ec');R(ctx,x+3,y+15,13,1,C2);}
 function glow(x,y,w,h,col){const a=.45+.45*Math.abs(Math.sin(performance.now()/260));ctx.globalAlpha=a;
   R(ctx,x,y,w,1,col);R(ctx,x,y+h-1,w,1,col);R(ctx,x,y,1,h,col);R(ctx,x+w-1,y,1,h,col);
   ctx.globalAlpha=a*.25;R(ctx,x+1,y+1,w-2,h-2,col);ctx.globalAlpha=1;}
@@ -2973,7 +2992,7 @@ function devCode(){
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ok();if(e.key==='Escape')renderTitle();});
   $('devOk').addEventListener('click',ok);$('devCancel').addEventListener('click',()=>renderTitle());setTimeout(()=>inp.focus(),30);}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v91';
+const GAME_VERSION='v92';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
