@@ -452,9 +452,9 @@ const LEVELS=[
     startStock:{decks:2,shoes:3,tees:3,hoodies:2,hats:2,rack:2,hard:3,case:3}},
   {n:6,name:'Art show',target:650,goal:'Gallery night. The art on the wall is for sale. Watch for shoplifters.',maxItems:m=>m<200?1:2,complete:false,spawn:[20,13],cap:m=>3,pat:.6,bp:.55,clock:2.1,selfShare:.3,randCap:2,breakEvery:6,breakLen:9,stock:true,
     startStock:{decks:4,shoes:3,tees:3,hoodies:3,hats:2,rack:2,hard:4,case:4}},
-  {n:7,name:'Second drop',target:1000,goal:'Another shoe release. New brands arrive.',maxItems:m=>m<160?2:3,complete:true,spawn:[22,14],cap:m=>3,release:true,pat:.7,bp:.65,clock:2.2,selfShare:.3,randCap:2,breakEvery:6,breakLen:8,stock:true,
+  {n:7,name:'Second drop',target:1000,goal:'Another shoe release. New brands arrive.',maxItems:m=>m<160?2:3,complete:false,spawn:[22,14],cap:m=>3,release:true,pat:.7,bp:.65,clock:2.2,selfShare:.3,randCap:2,breakEvery:6,breakLen:8,stock:true,
     startStock:{decks:3,shoes:3,tees:3,hoodies:2,hats:2,rack:2,hard:3,case:3}},
-  {n:8,name:'Holiday drop',target:1100,goal:'Holiday shoe release plus the rush.',maxItems:m=>m<90?2:3,complete:true,spawn:[18,11],cap:m=>3,release:true,pat:.8,bp:.7,clock:2.3,selfShare:.3,randCap:2,breakEvery:7,breakLen:8,stock:true,
+  {n:8,name:'Holiday rush',target:850,goal:'Holiday shoppers, and the first complete requests.',maxItems:m=>m<90?2:3,complete:true,spawn:[18,11],cap:m=>3,pat:.8,bp:.7,clock:2.3,selfShare:.3,randCap:2,breakEvery:7,breakLen:8,stock:true,
     startStock:{decks:3,shoes:3,tees:2,hoodies:2,hats:2,rack:2,hard:3,case:3}},
   {n:9,name:'Premiere night',target:700,goal:'Last shift, then the shop video premiere party.',maxItems:m=>m<200?1:2,complete:true,spawn:[20,13],cap:m=>3,pat:.6,bp:.55,clock:2.2,selfShare:.3,randCap:2,breakEvery:6,breakLen:9,stock:true,
     startStock:{decks:4,shoes:4,tees:3,hoodies:3,hats:3,rack:3,hard:4,case:4}}];
@@ -911,7 +911,7 @@ function genRequest(m){
   const L=LV();
   if(G.level>=6&&Math.random()<(G.level===6?.28:.08)){const taken=new Set([...(G.artGone||[]),...G.customers.flatMap(c=>c.req||[]),...G.hands]);const free=ART.filter(a=>!taken.has(a.k));
     if(free.length){const a=pick(free);return {req:[a.k],text:pick([`Is ${a.name.toLowerCase()} on the gallery wall for sale? I want it.`,`I need the ${a.name.toLowerCase()} for my apartment. How much?`,`That ${a.name.toLowerCase()} is calling my name. Can I get it?`])};}}
-  if(L.complete&&m>=240&&Math.random()<.18){
+  if(L.complete&&((!G._cmp1&&m>=20)||(m>=120&&Math.random()<.18))){G._cmp1=true;
     const sz=pick(['8.0','8.25','8.5']),deck=pick(DECK_BRANDS.map(b=>b.id==='atlas'?'deck-'+sz:`dk-${b.id}-${sz}`).filter(k=>ITEMS[k]&&itemOpen(k)));
     const req=[deck,sz==='8.5'?'tr-149':'tr-139',pick(['wh-52','wh-54']),'bear','grip'];
     return {req,text:`I'm building my first complete. I need ${listText(req.map(k=>ITEMS[k].phrase))}.`};
@@ -1941,6 +1941,8 @@ function talkTo(c){
     if(c.pers==='asker'){const q=pick(DLG.questions);
       return say([{who,text:q.q}],()=>openPicker({title:'Your answer',options:q.a.map((a,i)=>({label:a,value:i})),noCancel:true,
         onPick:i=>say([{who,text:q.r[i]},{who,text:`Oh right. I need ${listText(c.req.map(k=>ITEMS[k].phrase))}.`}])}));}
+    const isCmp=c.req.includes('grip')&&c.req.includes('bear')&&c.req.some(k=>ITEMS[k].section==='decks');
+    if(isCmp&&!tutLoad().cmpTalk){tutDone('cmpTalk');return say(requestLines(c,who).concat([{who:'Tip',text:'Your first complete! Grab the deck and griptape, then use the grip bench behind the register to grip it.'},{who:'Tip',text:'Next bring the trucks, wheels and bearings to the grip bench. It becomes one complete. Hand it over for a tip.'}]));}
     return say(requestLines(c,who));}
   if(c.carry)return say([{who,text:'Just waiting to pay.'}]);
   const need=stillNeeds(c);
@@ -2484,6 +2486,15 @@ function onceHint(){const t=tutLoad(),p=G.player,fl=G.map==='floor',st=G.map==='
     if(!t.relline&&fl&&RL.line.length){if(G._relM==null)G._relM=G.minute;if(G.minute-G._relM>12)tutDone('relline');const c=G.customers.find(x=>x.id===RL.line[0]);if(c)return cust(c);}
     if(G.hands.some(h=>ITEMS[h]&&ITEMS[h].section==='release'))tutDone('relpairs');
     if(!t.relpairs&&fl&&G.customers.some(c=>c.release&&c.state!=='line'&&c.state!=='leave'))return tileRect('M');}
+  // first complete: walk the parts, then the grip bench
+  if(G.hands.some(h=>h.startsWith('cmp-')))tutDone('complete');
+  if(!t.complete&&fl){const cs=G.customers.find(c=>c.state==='wait'&&c.asked&&c.req&&c.req.includes('grip')&&c.req.includes('bear'));
+    if(cs){const H=G.hands,gd=H.find(h=>h.startsWith('gd-')),bench={x:2*T,y:T,w:T,h:T};
+      const has=p2=>H.some(h=>h.startsWith(p2)),deck=H.some(h=>ITEMS[h]&&ITEMS[h].section==='decks');
+      if(gd&&has('tr-')&&has('wh-')&&H.includes('bear'))return bench;
+      if(!gd&&deck&&H.includes('grip'))return bench;
+      const miss=gd?['tr-','wh-','bear'].map(p2=>cs.req.find(k=>k.startsWith(p2))).find(k=>k&&!H.includes(k)):cs.req.find(k=>!H.includes(k)&&(ITEMS[k].section==='decks'||k==='grip'));
+      if(miss){const sec=ITEMS[miss].section;const tr=nearTile((ch,c)=>tileSec(ch,c)===sec);if(tr)return tr;}}}
   // art show: the gallery wall when the first buyer shows up
   if(G.hands.some(h=>h.startsWith('art-'))||(G.artGone||[]).length)tutDone('art');
   if(!t.art&&fl){const cs=G.customers.find(c=>c.state==='wait'&&c.req&&c.req.some(k=>ITEMS[k]&&ITEMS[k].section==='art'));if(cs)return cs.req.includes('art-5')?tileRect('D'):tileRect('Z');}
@@ -3061,8 +3072,10 @@ const INTROS={
     {who:'Manager',text:'The boxes are stacked on the desk next to the register. Grab their size and ring them up.'}],
   5:[{who:'Manager',text:'The release wiped out the floor. Keep the shelves stocked.'},{who:'Manager',text:'UPS is bringing the new Thrasher and some vinyl today. Both go in the glass case.'}],
   6:[{who:'Manager',text:'Art show tonight. Everything on the gallery wall is for sale, grab it off the wall when someone wants a piece.'}],
-  7:()=>[{who:'Manager',text:`Surprise drop today: the ${REL.name}. Same deal, the boxes are on the desk.`},{who:'Manager',text:'People want completes now too. Build them at the grip bench behind the counter.'},{who:'Manager',text:'New Balance and Asics just came in too.'}],
-  8:()=>[{who:'Manager',text:`Holiday release! The ${REL.name} drops at 11. One pair per customer.`},{who:'Manager',text:'The boxes are on the desk by the register. Holiday rush on top of it. Good luck.'}],
+  7:()=>[{who:'Manager',text:`Surprise drop today: the ${REL.name}. Same deal, the boxes are on the desk.`},{who:'Manager',text:'New Balance and Asics just came in too.'}],
+  8:[{who:'Manager',text:'Holiday rush today. Everyone is shopping for gifts, so it gets busy.'},{who:'Manager',text:'New today: people will ask for completes. A complete is a whole skateboard we build right here.'},
+    {who:'Manager',text:'Step 1: grab the deck they want and a sheet of griptape. Take both to the grip bench behind the register to grip the deck.'},
+    {who:'Manager',text:'Step 2: bring trucks, wheels and bearings back to the grip bench. It turns into a complete. Hand it over and they tip extra.'}],
   9:[{who:'Manager',text:'Last shift. Tonight we premiere the shop video. Close strong, then we party.'},{who:'Manager',text:'Fill the two ice buckets by the window with drinks from the fridge downstairs before close.'}]
 };
 
@@ -3094,7 +3107,7 @@ function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min
   r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
   ctx.restore();}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v114';
+const GAME_VERSION='v115';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
@@ -3106,7 +3119,8 @@ function renderAgeGate(){
 function newProducts(n){const cat=new Set(),NM={decks:'New decks',shoes:'New shoes',art:'New art',case:'New accessories',hard:'New hardgoods',tees:'New tees',hoodies:'New sweats',hats:'New hats',rack:'New rack goods'};
   Object.keys(ITEMS).forEach(k=>{if(ITEMS[k].day===n&&NM[ITEMS[k].section])cat.add(ITEMS[k].section);});
   if(n>1&&BRANDS.some(b=>b.day===n))cat.add('shoes');
-  return ['decks','shoes','art','case','hard','tees','hoodies','hats','rack'].filter(c=>cat.has(c)).map(c=>NM[c]);}
+  const out=['decks','shoes','art','case','hard','tees','hoodies','hats','rack'].filter(c=>cat.has(c)).map(c=>NM[c]);
+  if(LEVELS[n-1]&&LEVELS[n-1].complete&&!(LEVELS[n-2]||{}).complete)out.push('New completes');return out;}
 function renderTitle(){
   clearParty();
   if(!ageOK())return renderAgeGate();
