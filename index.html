@@ -1965,10 +1965,6 @@ function talkTo(c){
   return say([{who,text:`${DLG.still[c.pers]||DLG.still.normal}${listText(need.map(k=>ITEMS[k].phrase))}.`}]);
 }
 function openSection(sec,skipCollab){
-  if(sec==='decks'&&!skipCollab&&!G.box&&!G.dbox&&(collabUp()||G.hands.includes('art-5'))){const has=G.hands.includes('art-5');
-    return openPicker({title:'Deck wall',options:[has?{label:'Hang the collab deck back up',right:'',value:'back'}:{label:'Collaboration deck 8.25 · art show',right:'$'+ITEMS['art-5'].price,value:'collab'},{label:'Regular decks',right:'',value:'decks'},{label:'Never mind',right:'',value:null}],
-      onPick:v=>{if(v==='decks')return openSection('decks',true);if(v==='back'){G.hands.splice(G.hands.indexOf('art-5'),1);return toast('Hung the collab deck back on the deck wall.');}
-        if(v==='collab'){if(G.hands.length>=4)return toast('Your hands are full.','bad');G.hands.push('art-5');sfx.grab();toast('Took the collab deck off the deck wall.');}}});}
   if(G.dbox)return toast('Put the delivery box away in the stock room first.','bad');
   if(G.box){
     if(G.box!==sec){sfx.bad();toast(`That box is for the ${SECTIONS[G.box]}.`,'bad');return;}
@@ -1989,8 +1985,13 @@ function openSection(sec,skipCollab){
   };
   if(sec==='decks'&&G.level>=2){
     return openPicker({title:SECTIONS[sec]+(G.stock?` · ${G.stock[sec]} left`:'')+' · Brand',
-      options:backOpts.concat(DECK_BRANDS.map(b=>({label:b.name,right:'$'+b.price,value:'db:'+b.id}))).concat([{label:'Never mind',right:'',value:null}]),
-      onPick:id=>{if(!id)return;if(id.startsWith('back:'))return putBack(id);const b=id.slice(3),B=DECK_BRANDS.find(x=>x.id===b);
+      options:(()=>{const br=DECK_BRANDS.map(b=>({label:b.name,right:'$'+b.price,value:'db:'+b.id}));
+        if(collabUp())br.splice(Math.min(2,br.length),0,{label:'Collab deck 8.25"',right:'$'+ITEMS['art-5'].price,value:'collab'});
+        const bk=G.hands.includes('art-5')?[{label:'Put back Collab deck',right:'',value:'collabback'}]:[];
+        return bk.concat(backOpts,br,[{label:'Never mind',right:'',value:null}]);})(),
+      onPick:id=>{if(!id)return;if(id.startsWith('back:'))return putBack(id);
+        if(id==='collabback'){G.hands.splice(G.hands.indexOf('art-5'),1);blip(400,.08,'square',.04,-120);return toast('Hung the collab deck back on the deck wall.');}
+        if(id==='collab'){if(G.hands.length>=4){sfx.bad();return toast('Your hands are full.','bad');}G.hands.push('art-5');sfx.grab();return toast('Grabbed the collab deck 8.25"');}const b=id.slice(3),B=DECK_BRANDS.find(x=>x.id===b);
         openPicker({title:`${B.name} · Size`,options:['8.0','8.25','8.5'].map(z=>{const k=b==='atlas'?'deck-'+z:`dk-${b}-${z}`;return {label:`${z}"`,right:'$'+ITEMS[k].price,value:k};}).concat([{label:'Never mind',right:'',value:null}]),onPick:grab});}});
   }
   if(sec==='shoes'){
@@ -3093,7 +3094,7 @@ function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min
   r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
   ctx.restore();}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v112';
+const GAME_VERSION='v113';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
