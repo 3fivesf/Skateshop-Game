@@ -2290,8 +2290,9 @@ function render(){
     R(ctx,x+2,y,4,7,'#c4c9d1');R(ctx,x+2,y,4,1,'#e6e8ec');R(ctx,x+3,y+5,1,1,'#26282e');R(ctx,x+7,y+4,7,3,'#f7b6d2');R(ctx,x+7,y+4,7,1,'#e46aa6');
     [[8,5,'#c9a27a'],[10,5,'#e46aa6'],[12,5,'#8a5f34']].forEach(([a,b2,cc])=>R(ctx,x+a,y+b2,2,2,cc));R(ctx,x+6,y+5,1,2,'#f4f1ea');
     const st=Math.floor(performance.now()/300)%3;R(ctx,x+3,y-2-st,1,1,'rgba(240,240,240,.7)');}
-  if(onFloor&&collabUp()){const x=1,y=4*T+1;R(ctx,x,y,14,6,'#1d1f24');R(ctx,x+2,y,10,6,'#2bb3a3');R(ctx,x+1,y+1,12,4,'#2bb3a3');R(ctx,x,y+2,14,2,'#2bb3a3');R(ctx,x+5,y+1,4,4,'#e46aa6');R(ctx,x+6,y+2,2,2,'#f4f1ea');R(ctx,x+1,y+5,12,1,'rgba(0,0,0,.3)');
-    const pz=(Math.sin(performance.now()/300)+1)/2;ctx.globalAlpha=.25+pz*.35;R(ctx,x+13,y-1,2,2,'#f2c14e');ctx.globalAlpha=1;}
+  if(onFloor&&collabUp()){const x=1,y=6*T+9;/* hangs in a middle slot like any other deck */
+    R(ctx,x+2,y,10,6,'#2bb3a3');R(ctx,x+1,y+1,12,4,'#2bb3a3');R(ctx,x,y+2,14,2,'#2bb3a3');
+    R(ctx,x+5,y+1,4,4,'#e46aa6');R(ctx,x+6,y+2,2,2,'#f4f1ea');R(ctx,x+2,y+2,2,2,'#f2c14e');R(ctx,x+10,y+2,2,2,'#f2c14e');R(ctx,x+1,y+5,12,1,'rgba(0,0,0,.25)');}
   if(onFloor&&G.level>=6){const gone=new Set([...(G.artGone||[]),...G.hands]);ART.filter(a=>a.k!=='art-5').forEach((a,i)=>{const x=(8+Math.floor(i/2))*T+1+(i%2)*7,y=3*T+5;R(ctx,x,y,7,10,'#f4f1ea');
       if(gone.has(a.k)){R(ctx,x+3,y+1,1,1,'#8b919c');if((G.artGone||[]).includes(a.k))R(ctx,x+5,y+8,2,2,'#d6453d');}
       else{R(ctx,x,y+1,7,8,'#2a2d33');R(ctx,x+1,y+2,5,6,a.c[0]);R(ctx,x+2,y+4,3,2,a.c[1]);if(G.level>=6)R(ctx,x+5,y+8,2,1,'#f2c14e');}});}
@@ -3092,7 +3093,7 @@ function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min
   r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
   ctx.restore();}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v111';
+const GAME_VERSION='v112';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
