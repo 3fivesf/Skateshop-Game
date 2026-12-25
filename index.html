@@ -607,8 +607,9 @@ function drawRoom(){
         R(rc,x,y+1,16,8,'#d4eff5');R(rc,x,y,16,1,'#eef1f4');R(rc,x,y+8,16,1,'#a9d6e0');
         if(c===3){[[1,3,'#d6453d'],[6,2,'#3f7fd6'],[11,3,'#f2c14e']].forEach(([a,b,g])=>{const X=x+a,Y=y+b;
             R(rc,X+1,Y,2,1,g);R(rc,X,Y+1,4,2,g);R(rc,X+1,Y+3,2,1,g);R(rc,X+1,Y+1,2,2,'#f4f1ea');R(rc,X+2,Y+2,1,1,'#3a3d45');R(rc,X+1,Y+1,1,1,'rgba(255,255,255,.6)');});}
-        else if(c===4){const Y=y+2;R(rc,x+6,Y,4,2,'#8b919c');R(rc,x+7,Y,2,1,'#5a5f69');R(rc,x+2,Y+2,12,2,'#c4c9d1');R(rc,x+2,Y+2,12,1,'#e6e8ec');R(rc,x+6,Y+3,4,1,'#9aa1ad');
-            R(rc,x+7,Y+4,2,1,'#d6453d');R(rc,x,Y+2,2,2,'#4a4f5a');R(rc,x+14,Y+2,2,2,'#4a4f5a');}
+        else if(c===4){[[2,'#c4c9d1','#e6e8ec'],[9,'#3a3d45','#5a5f69']].forEach(([X0,h,hl])=>{const X=x+X0,Y=y+3;
+            R(rc,X-1,Y+1,1,1,'#8b919c');R(rc,X+5,Y+1,1,1,'#8b919c');R(rc,X,Y,5,2,h);R(rc,X,Y,5,1,hl);
+            R(rc,X+2,Y+2,1,1,'#d6453d');R(rc,X+1,Y+3,3,2,'#9aa1ad');R(rc,X+1,Y+4,1,1,'#5a5f69');R(rc,X+3,Y+4,1,1,'#5a5f69');});}
         else{R(rc,x+1,y+2,4,6,'#f4f1ea');R(rc,x+1,y+2,4,1,'#d6453d');R(rc,x+2,y+4,2,2,'#5f97b5');
             R(rc,x+8,y+2,5,5,'#1d1f24');R(rc,x+9,y+1,3,1,'#1d1f24');R(rc,x+9,y+7,3,1,'#1d1f24');R(rc,x+7,y+3,1,3,'#1d1f24');R(rc,x+13,y+3,1,3,'#1d1f24');R(rc,x+10,y+4,1,1,'#d6453d');R(rc,x+9,y+3,1,1,'#3a3d45');}
         R(rc,x+3,y+2,1,1,'rgba(255,255,255,.85)');R(rc,x+12,y+6,2,1,'rgba(255,255,255,.6)');
@@ -3091,7 +3092,7 @@ function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min
   r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
   ctx.restore();}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v110';
+const GAME_VERSION='v111';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
