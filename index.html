@@ -3059,14 +3059,14 @@ function readDone(){try{return localStorage.getItem('atlas-shift-done')==='1';}c
 function readUnlocked(){try{return Math.max(1,Math.min(LEVELS.length,+localStorage.getItem('atlas-shift-unlocked')||1));}catch(_){return 1;}}
 function writeUnlocked(v){try{localStorage.setItem('atlas-shift-unlocked',String(v));}catch(_){}}
 function readDev(){try{return localStorage.getItem('atlas-shift-dev')==='1';}catch(_){return false;}}
-function devCode(){
+function devCode(after){const done=after||renderTitle;
   overlay.innerHTML=`<h2>DEV <span>MODE</span></h2><p>Enter passcode</p>
     <input id="devPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="font:inherit;font-size:20px;letter-spacing:8px;text-align:center;width:120px;padding:6px;margin:6px auto;display:block;background:#0b0c0f;color:#f4f1ea;border:2px solid #3a404c">
     <p id="devErr" style="color:#ec5b52;min-height:1em"></p>
     <div class="levels" style="flex-direction:row"><button class="go" id="devOk" style="flex:1;text-align:center">ENTER</button><button class="go alt" id="devCancel" style="text-align:center">CANCEL</button></div>`;
-  const inp=$('devPin'),ok=()=>{if(inp.value==='2099'){writeDev(true);renderTitle();}else{$('devErr').textContent='Wrong code.';inp.value='';inp.focus();sfx.bad&&sfx.bad();}};
-  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ok();if(e.key==='Escape')renderTitle();});
-  $('devOk').addEventListener('click',ok);$('devCancel').addEventListener('click',()=>renderTitle());setTimeout(()=>inp.focus(),30);}
+  const inp=$('devPin'),ok=()=>{if(inp.value==='2099'){writeDev(true);done();}else{$('devErr').textContent='Wrong code.';inp.value='';inp.focus();sfx.bad&&sfx.bad();}};
+  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ok();if(e.key==='Escape')done();});
+  $('devOk').addEventListener('click',ok);$('devCancel').addEventListener('click',()=>done());setTimeout(()=>inp.focus(),30);}
 /* party trip: 2+ beers warps the screen with green/purple waves */
 let tripBuf=null;
 function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min(1,.55+((PT.beers||0)-2)*.2):0;
@@ -3083,7 +3083,7 @@ function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min
   r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
   ctx.restore();}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v107';
+const GAME_VERSION='v108';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
@@ -3498,12 +3498,14 @@ function openMenu(selVal){
   if(inShift)opts.push({label:'Save game',value:'save'});
   opts.push({label:'Load game',value:'load'});
   if(inShift)opts.push({label:'Quit to all days',value:'quit'});
-  if(!inShift)opts.push({label:'Dev mode',right:readDev()?'ON':'OFF',value:'dev'});
+  opts.push({label:'Dev mode',right:readDev()?'ON':'OFF',value:'dev'});
   if(readDev())opts.push({label:'Dev · Party',right:'',value:'devparty'});
   if(fromOverlay)opts.push({label:'Close menu',value:'close'});
   openPicker({title:inShift?`Paused · Day ${G.level}: ${LV().name} · ${GAME_VERSION}`:'Menu · '+GAME_VERSION,lines:inShift?[['Sales',`$${G.sales} / $${LV().target}`],['Clock',fmtClock(G.minute)]]:null,options:opts,sel:Math.max(0,opts.findIndex(o=>o.value===selVal)),onCancel:back,onPick:v=>{
     if(v==='settings'){ui=prev;return openSettings(prev);}
-    if(v==='dev'){box.hidden=true;if(readDev()){writeDev(false);return renderTitle();}overlay.hidden=false;ui='title';return devCode();}
+    if(v==='dev'){box.hidden=true;box.innerHTML='';
+      if(inShift){if(readDev()){writeDev(false);ui='play';return toast('Dev mode off.');}overlay.hidden=false;ui='devpin';return devCode(()=>{overlay.hidden=true;overlay.innerHTML='';ui='play';if(readDev())toast('Dev mode on. All days open from the home screen.','good');});}
+      if(readDev()){writeDev(false);return renderTitle();}overlay.hidden=false;ui='title';return devCode();}
     if(v==='devparty'){if(!G||G.over){G=freshState(9);G.over=true;setupCo();}G.buckets=[2,2];overlay.hidden=true;box.hidden=true;return startParty(()=>{G.over=true;renderTitle();});}
     if(v==='save')return openSave();
     if(v==='load'){if(fromOverlay)ui=prev;return openLoad();}
