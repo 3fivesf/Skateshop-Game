@@ -101,6 +101,25 @@ body{overflow-x:hidden}
 .trow .sv{font-size:9px;padding:9px 4px;white-space:nowrap}
 .tfoot{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:10px;color:var(--dim)}
 .tfoot .sv{font-size:9px;padding:5px 8px}
+/* phones: menu screens take the whole page so text can be big */
+#overlay.ovfull{position:fixed;top:var(--ovTop,0px);left:0;right:0;bottom:0;z-index:60;background:#111217;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+#overlay.ovfull:has(.tgrid){gap:12px;justify-content:center}
+.ovfull h2{font-size:26px!important}
+.ovfull p.rules{font-size:14px;line-height:1.55!important}
+.ovfull .csel{font-size:13px}
+.ovfull .tgrid,.ovfull .tchars,.ovfull .trow{width:min(100%,520px)!important}
+.ovfull .tgrid{gap:8px}
+.ovfull .tgrid .lv{padding:10px 4px;gap:3px}
+.ovfull .tgrid .lv b{font-size:12px}
+.ovfull .tgrid .lv span{font-size:14px;white-space:normal;line-height:1.15}
+.ovfull .tgrid .lv small,.ovfull .tgrid .lv i{font-size:12.5px}
+.ovfull .tchars .chr{font-size:14px;grid-template-columns:1fr;justify-items:center;row-gap:4px;padding:8px 4px}
+.ovfull .tchars .chr canvas{width:36px;height:42px}
+.ovfull .tchars .chr small{font-size:11.5px;text-align:center;white-space:nowrap}
+.ovfull .tchars .chr small br{display:none}
+.ovfull .tchars .chr div{align-items:center;text-align:center}
+.ovfull .trow .sv{font-size:13px;padding:13px 6px}
+.ovfull .tfoot{font-size:12px}
 .lv:not([disabled]):hover{background:#2c313b}
 .lv:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .tray .wide{grid-column:1/-1}
@@ -3064,7 +3083,7 @@ function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min
   r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
   ctx.restore();}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v106';
+const GAME_VERSION='v107';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
@@ -3083,9 +3102,9 @@ function renderTitle(){
   const dev=readDev(),done=readDone(),un=dev||done?LEVELS.length:readUnlocked();
   overlay.innerHTML=`<h2>SALTA <span>SHIFT</span></h2><p class="rules"><span>Run the shop. Hit the <b>sales goal</b>,</span><span>or make it to <b>7 PM</b> with at least <b>3 stars</b>,</span><span>to unlock the next day.</span></p>
     <div class="csel">CHARACTER SELECT</div>
-    <div class="chars tchars">${CHARS.map((C,i)=>`<button class="chr${i===readChar()?' on':''}" data-c="${i}" aria-label="Play as ${C.name}"><canvas width="24" height="28"></canvas><div>${C.name}<small>${C.tag.replace(/ (?=\S+$)/,'<br>')}</small></div></button>`).join('')}</div>
+    <div class="chars tchars">${CHARS.map((C,i)=>`<button class="chr${i===readChar()?' on':''}" data-c="${i}" aria-label="Play as ${C.name}"><canvas width="24" height="28"></canvas><div>${C.name}<small>${C.tag.replace(/ (?=\S+$)/,' <br>')}</small></div></button>`).join('')}</div>
     <div class="levels tgrid">${LEVELS.map(L=>`<button class="lv" data-l="${L.n}"${L.n>un?' disabled':''} title="${L.goal}"><b>DAY ${L.n}</b><span>${L.name}</span>${L.n>un?'<small>Locked</small>':`<small>Goal $${L.target}</small>`}${newProducts(L.n).length?`<i>New ${newProducts(L.n).map(x=>x.replace(/^New /,'')).join(' + ')}</i>`:''}</button>`).join('')}</div>
-    <div class="trow">${dev||done?'<button class="sv" id="devBreak">STREET RUN</button><button class="sv" id="devSchool">SCHOOLYARD</button>':''}<button class="sv" id="loadTitle">LOAD SAVE</button></div>
+    <div class="trow">${dev||done?'<button class="sv" id="devBreak">STREET RUN</button><button class="sv" id="devSchool">SCHOOLYARD</button>':''}<button class="sv" id="loadTitle">LOAD SAVE</button><button class="sv" id="menuTitle">MENU</button></div>
     <div class="tfoot"><span id="best"></span><span style="opacity:.5">${GAME_VERSION}</span></div>`;
   if($('devBreak'))$('devBreak').addEventListener('click',()=>startBreak(null,'street'));
   if($('devSchool'))$('devSchool').addEventListener('click',()=>startBreak(null,'school'));
@@ -3094,11 +3113,14 @@ function renderTitle(){
     c2.imageSmoothingEnabled=false;drawPerson(c2,12,24,lk,'down',0,false);
     b.addEventListener('click',()=>{applyChar(i);overlay.querySelectorAll('.chr').forEach(x=>x.classList.toggle('on',x===b));try{sfx.grab();}catch(_){}});});
   $('loadTitle').addEventListener('click',openLoad);
+  $('menuTitle').addEventListener('click',()=>{ensureAudio();openMenu();});
   showBest();ui='title';overlay.hidden=false;fitRules();
 }
 function fitRules(){const el=overlay.querySelector('.rules');if(!el)return;el.style.fontSize='';let fs=parseFloat(getComputedStyle(el).fontSize);
   while(el.scrollWidth>el.clientWidth+1&&fs>7){fs-=.5;el.style.fontSize=fs+'px';}}
-function fitOverlay(){if(overlay.hidden)return;const kids=[...overlay.children];kids.forEach(k=>k.style.zoom='');overlay.style.gap='';overlay.scrollTop=0;
+function fitOverlay(){if(overlay.hidden){overlay.classList.remove('ovfull');return;}
+  const full=matchMedia('(max-width:720px)').matches;overlay.classList.toggle('ovfull',full);
+  if(full)document.documentElement.style.setProperty('--ovTop',Math.max(0,document.querySelector('.wrap').getBoundingClientRect().top)+'px');const kids=[...overlay.children];kids.forEach(k=>k.style.zoom='');overlay.style.gap='';overlay.scrollTop=0;
   const fits=()=>overlay.scrollHeight<=overlay.clientHeight+1;if(fits())return;
   overlay.style.gap='6px';if(fits())return;
   let lo=.4,hi=1;for(let i=0;i<9;i++){const m=(lo+hi)/2;kids.forEach(k=>k.style.zoom=m);if(fits())lo=m;else hi=m;}
