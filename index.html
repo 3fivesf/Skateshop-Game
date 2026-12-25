@@ -335,7 +335,7 @@ const tileAt=(c,r)=>(r<0||c<0||c>=COLS)?'W':(r>=ROWS?'P':MAP[r][c]);
 /* ---------- catalog ---------- */
 const ITEMS={};
 const add=(key,section,label,price,phrase)=>{ITEMS[key]={key,section,label,price,phrase};};
-['8.0','8.25','8.5'].forEach(s=>{add('deck-'+s,'decks',`Salta deck ${s}"`,s==='8.5'?75:70,`an Salta deck in ${s}`);ITEMS['deck-'+s].size=s;ITEMS['deck-'+s].dbrand='atlas';});
+['8.0','8.25','8.5'].forEach(s=>{add('deck-'+s,'decks',`Salta deck ${s}"`,s==='8.5'?75:70,`a Salta deck in ${s}`);ITEMS['deck-'+s].size=s;ITEMS['deck-'+s].dbrand='atlas';});
 const DECK_BRANDS=[{id:'atlas',name:'Salta shop',price:70,col:'#d6453d'},{id:'real',name:'Real',price:72,col:'#3f7fd6'},{id:'antihero',name:'Anti Hero',price:72,col:'#26282e'},
   {id:'krooked',name:'Krooked',price:70,col:'#7ac74f'},{id:'baker',name:'Baker',price:70,col:'#f1ede4'},{id:'polar',name:'Polar',price:75,col:'#e46aa6'}];
 DECK_BRANDS.slice(1).forEach(b=>['8.0','8.25','8.5'].forEach(s=>{const k=`dk-${b.id}-${s}`;add(k,'decks',`${b.name} ${s}"`,b.price+(s==='8.5'?5:0),`a ${b.name} deck in ${s}`);Object.assign(ITEMS[k],{size:s,dbrand:b.id,day:2});}));
@@ -912,8 +912,8 @@ function genRequest(m){
   if(G.level>=6&&Math.random()<(G.level===6?.28:.08)){const taken=new Set([...(G.artGone||[]),...G.customers.flatMap(c=>c.req||[]),...G.hands]);const free=ART.filter(a=>!taken.has(a.k));
     if(free.length){const a=pick(free);return {req:[a.k],text:pick([`Is ${a.name.toLowerCase()} on the gallery wall for sale? I want it.`,`I need the ${a.name.toLowerCase()} for my apartment. How much?`,`That ${a.name.toLowerCase()} is calling my name. Can I get it?`])};}}
   if(L.complete&&m>=240&&Math.random()<.18){
-    const deck=pick(['deck-8.0','deck-8.25','deck-8.5']);
-    const req=[deck,deck==='deck-8.5'?'tr-149':'tr-139',pick(['wh-52','wh-54']),'bear','grip'];
+    const sz=pick(['8.0','8.25','8.5']),deck=pick(DECK_BRANDS.map(b=>b.id==='atlas'?'deck-'+sz:`dk-${b.id}-${sz}`).filter(k=>ITEMS[k]&&itemOpen(k)));
+    const req=[deck,sz==='8.5'?'tr-149':'tr-139',pick(['wh-52','wh-54']),'bear','grip'];
     return {req,text:`I'm building my first complete. I need ${listText(req.map(k=>ITEMS[k].phrase))}.`};
   }
   const max=L.maxItems(m), n=1+Math.floor(Math.random()*max), req=[];
@@ -926,7 +926,7 @@ function genRequest(m){
 const floorAt=(c,r)=>(r<0||c<0||c>=COLS||r>=ROWS)?'W':FLOOR_MAP[r][c];
 const floorWalk=(c,r)=>{const ch=floorAt(c,r);return ch==='F'||ch==='O';};
 const isQueueTile=(c,r)=>r===4&&c>=1&&c<=4;
-const coffeeOn=()=>!!(G&&((G.release&&G.level===7)||G.level===6));
+const coffeeOn=()=>!!(G&&G.level===6);
 const BUCKETS=[[1,9],[10,9]];const bucketsOn=()=>!!(G&&G.level===9);
 const bucketAt=(c,r)=>bucketsOn()&&BUCKETS.some(([a,b])=>a===c&&b===r);
 const okStand=(c,r)=>floorAt(c,r)==='F'&&r>=4&&r<=9&&c!==2&&!isQueueTile(c,r)&&!(coffeeOn()&&c===10&&r===9)&&!bucketAt(c,r);
@@ -3061,7 +3061,7 @@ const INTROS={
     {who:'Manager',text:'The boxes are stacked on the desk next to the register. Grab their size and ring them up.'}],
   5:[{who:'Manager',text:'The release wiped out the floor. Keep the shelves stocked.'},{who:'Manager',text:'UPS is bringing the new Thrasher and some vinyl today. Both go in the glass case.'}],
   6:[{who:'Manager',text:'Art show tonight. Everything on the gallery wall is for sale, grab it off the wall when someone wants a piece.'}],
-  7:()=>[{who:'Manager',text:`Surprise drop today: the ${REL.name}. Same deal, the boxes are on the desk.`},{who:'Manager',text:'Coffee and doughnuts are by the front window. Help yourself.'},{who:'Manager',text:'People want completes now too. Build them at the grip bench behind the counter.'},{who:'Manager',text:'New Balance and Asics just came in too.'}],
+  7:()=>[{who:'Manager',text:`Surprise drop today: the ${REL.name}. Same deal, the boxes are on the desk.`},{who:'Manager',text:'People want completes now too. Build them at the grip bench behind the counter.'},{who:'Manager',text:'New Balance and Asics just came in too.'}],
   8:()=>[{who:'Manager',text:`Holiday release! The ${REL.name} drops at 11. One pair per customer.`},{who:'Manager',text:'The boxes are on the desk by the register. Holiday rush on top of it. Good luck.'}],
   9:[{who:'Manager',text:'Last shift. Tonight we premiere the shop video. Close strong, then we party.'},{who:'Manager',text:'Fill the two ice buckets by the window with drinks from the fridge downstairs before close.'}]
 };
@@ -3094,7 +3094,7 @@ function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min
   r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
   ctx.restore();}
 function writeDev(v){try{localStorage.setItem('atlas-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v113';
+const GAME_VERSION='v114';
 function ageOK(){try{return localStorage.getItem('atlas-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
