@@ -3088,7 +3088,7 @@ function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min
   r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
   ctx.restore();}
 function writeDev(v){try{localStorage.setItem('salta-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v124';
+const GAME_VERSION='v125';
 function ageOK(){try{return localStorage.getItem('salta-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
@@ -3103,7 +3103,7 @@ function newProducts(n){const cat=new Set(),NM={decks:'New decks',shoes:'New sho
   const out=['decks','shoes','art','case','hard','tees','hoodies','hats','rack'].filter(c=>cat.has(c)).map(c=>NM[c]);
   if(LEVELS[n-1]&&LEVELS[n-1].complete&&!(LEVELS[n-2]||{}).complete)out.push('New completes');return out;}
 /* ---------- intro: a day at the shop, shot like a skate video opener ---------- */
-const IW=288,IH=128,IEND=19.9,IEND_DROP=9.6;
+const IW=288,IH=128,IEND=19.9;
 const ISC=[[0,'aerial'],[3.6,'skate'],[6.4,'front'],[9.6,'title'],[12.0,'ups'],[12.67,'donut'],[13.33,'deck'],[14.0,'drop'],[14.67,'register'],[15.33,'drink'],[16.0,'shoes'],[16.67,'sunset'],[IEND,'end']];
 let IN=null;
 function startIntro(){
@@ -3121,9 +3121,9 @@ function startIntro(){
   wrap.addEventListener('pointerdown',e=>{if(e.target.classList.contains('iskip')){IN.t=Math.max(IN.t,IEND);return;}e.preventDefault();introPress();});
 }
 function introPress(){if(!IN)return;
-  if(IN.wait){IN.wait=false;IN.t=0;music.intro=true;music.introT0=null;music.hit=false;music.riser=false;music.song=0;music.bar=0;music.step=0;ensureAudio();return;}
+  if(IN.wait){IN.wait=false;IN.t=0;music.song=0;music.bar=0;music.step=0;ensureAudio();return;}
   if(IN.t<IEND){IN.t=IEND;return;}finishIntro();}
-function finishIntro(){if(!IN)return;IN.wrap.remove();IN=null;music.intro=false;music.bar=0;music.step=0;try{sfx.grab();}catch(_){}ui='title';if(!ageOK())return renderAgeGate();renderCharSelect();}
+function finishIntro(){if(!IN)return;IN.wrap.remove();IN=null;try{sfx.grab();}catch(_){}ui='title';if(!ageOK())return renderAgeGate();renderCharSelect();}
 function iText(c,txt,x,y,size,col,font,align){c.font=`${size}px ${font||'SaltaPix'}`;c.textAlign=align||'center';c.textBaseline='middle';c.fillStyle=col;c.fillText(txt,x,y);}
 /* the game's logo: SALTA SHIFT over an off-center orange oval */
 function iLogo(c,cx,cy,a,lt){
@@ -3551,13 +3551,7 @@ const PARTY_SONGS=[
     kick:[8],kickB:[],snare:[8],hat:8,stab:[4,12],stabLen:1,bass:{0:[0,3],3:[7,1],6:[12,2],10:[10,1],12:[7,3]}},
   {name:'Sunset One Drop',bpm:78,sw:.14,prog:[{bass:45,ch:[57,60,64]},{bass:43,ch:[55,59,62]},{bass:41,ch:[57,60,65]},{bass:43,ch:[55,59,62]}],
     kick:[8],kickB:[0],snare:[8],hat:8,stab:[4,12],stabLen:1,bass:{0:[0,2],2:[0,1],5:[7,2],8:[5,2],11:[3,1],13:[0,2]},lead:[69,72,74,76,79]}];
-const INTRO_SONG={name:'Clock In',bpm:90,sw:.16,prog:[{bass:38,ch:[57,60,64,67]},{bass:41,ch:[57,60,65,69]},{bass:36,ch:[55,60,64,67]},{bass:43,ch:[55,59,62,67]}],
-    kick:[0,7,10],kickB:[14],snare:[4,12],hat:8,stab:[0],stabLen:8,bass:{0:[0,4],7:[0,2],10:[7,3],14:[12,2]}};
-const curSong=()=>music.intro?INTRO_SONG:music.party?PARTY_SONGS[(music.pi||0)%PARTY_SONGS.length]:SONGS[music.song||0];
-function mPluck(t,m,dur){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=mtof(m);
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(music.bus);o.start(t);o.stop(t+dur+.02);}
-function mRiser(t,dur){const n=ac.createBufferSource();n.buffer=music.noise;n.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=2;f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(7000,t+dur);
-  const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+dur);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.05);n.connect(f).connect(g).connect(music.bus);n.start(t);n.stop(t+dur+.1);}
+const curSong=()=>music.party?PARTY_SONGS[(music.pi||0)%PARTY_SONGS.length]:SONGS[music.song||0];
 function mLead(t,m,dur){const o=ac.createOscillator(),g=ac.createGain(),v=ac.createOscillator(),vg=ac.createGain();
   o.type='sine';o.frequency.setValueAtTime(mtof(m-2),t);o.frequency.exponentialRampToValueAtTime(mtof(m),t+.09);
   v.frequency.value=5.5;vg.gain.value=7;v.connect(vg).connect(o.frequency);
@@ -3565,14 +3559,6 @@ function mLead(t,m,dur){const o=ac.createOscillator(),g=ac.createGain(),v=ac.cre
   o.connect(g).connect(music.bus);o.start(t);o.stop(t+dur+.02);v.start(t);v.stop(t+dur+.02);}
 function mStep(step,bar,t){
   const S=curSong(),st=60/S.bpm/4;t+=step%2?st*S.sw:0;const P=S.prog[bar%4];
-  if(music.intro){if(music.introT0==null)music.introT0=t;const it=t-music.introT0;
-    if(it<IEND_DROP){
-      if(step===0){mChord(t,P.ch,st*14,.03);mBass(t,P.bass,st*12);}
-      const arp={0:0,4:1,8:2,12:1}[step];if(arp!=null&&it>1.2)mPluck(t,P.ch[arp%P.ch.length]+12,st*3);
-      if(it>6.6&&step%4===2)mHat(t,false);
-      if(!music.riser&&it>IEND_DROP-1.6){music.riser=true;mRiser(t,IEND_DROP-it);}
-      return;}
-    if(!music.hit){music.hit=true;mKick(t);m808(t,P.bass,st*8);mNoise(t,'highpass',2500,.4,1.6);}}
   if(S.kick.includes(step)||(bar%2===1&&S.kickB.includes(step)))mKick(t);
   if(S.snare.includes(step))mSnare(t);
   if(S.hat===16||step%2===0)mHat(t,S.openHat===step||(S.hat===8&&step===14&&bar%2===1));
@@ -3585,7 +3571,7 @@ function mStep(step,bar,t){
 function nextSong(announce){music.song=((music.song||0)+1)%SONGS.length;music.bar=0;music.step=0;if(announce&&ui==='play')toast(`Now playing: ${SONGS[music.song].name}`);}
 function musicTick(){
   if(!ac||!music.on)return;
-  const f=music.intro?(music.introT0!=null&&ac.currentTime-music.introT0>IEND_DROP-.05?18000:2600):G&&G.map==='stock'?900:18000;
+  const f=G&&G.map==='stock'?900:18000;
   if(music.lpT!==f){music.lpT=f;music.lp.frequency.setTargetAtTime(f,ac.currentTime,.25);}
   const adv=()=>{music.next+=60/curSong().bpm/4;if(++music.step===16){music.step=0;music.bar++;if(music.bar>=24){if(music.party){music.pi=(music.pi||0)+1;music.bar=0;}else nextSong(true);}}};
   const now=ac.currentTime;while(music.next<now)adv();
