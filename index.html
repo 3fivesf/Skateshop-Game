@@ -3108,7 +3108,7 @@ function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min
   r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
   ctx.restore();}
 function writeDev(v){try{localStorage.setItem('salta-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v136';
+const GAME_VERSION='v137';
 function ageOK(){try{return localStorage.getItem('salta-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
@@ -3527,9 +3527,9 @@ function powOffer(after){
   $('powSkip').addEventListener('click',after);
 }
 /* iPhones mute Web Audio when the ring switch is on silent unless the page plays as media */
-let unlocked=false;
+let unlocked=false,mediaEl=null;
 function unlockMedia(){if(unlocked)return;unlocked=true;try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(_){}
-  try{const a=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=');a.setAttribute('playsinline','');a.loop=true;a.volume=0;const p=a.play();if(p&&p.catch)p.catch(()=>{});}catch(_){}}
+  try{const a=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=');a.setAttribute('playsinline','');a.loop=true;a.volume=0;mediaEl=a;const p=a.play();if(p&&p.catch)p.catch(()=>{});}catch(_){}}
 function ensureAudio(){unlockMedia();if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(_){ac=null;}}
   if(ac&&ac.state==='suspended')ac.resume();if(ac&&music.on)musicStart();}
 
@@ -3624,6 +3624,14 @@ function musicStart(){
   music.timer=setInterval(musicTick,25);musicTick();
 }
 function musicStop(){if(music.timer){clearInterval(music.timer);music.timer=null;}if(music.bus)music.bus.gain.setTargetAtTime(0,ac.currentTime,.08);}
+/* only make sound while the game is on screen: pause when the tab or app goes to the background */
+let audioAway=false;
+function pauseAllAudio(){if(audioAway)return;audioAway=true;music.resume=!!music.timer;if(music.timer){clearInterval(music.timer);music.timer=null;}
+  try{if(mediaEl)mediaEl.pause();}catch(_){}try{if(ac&&ac.state==='running')ac.suspend();}catch(_){}}
+function resumeAllAudio(){if(!audioAway)return;audioAway=false;try{if(mediaEl){const p=mediaEl.play();if(p&&p.catch)p.catch(()=>{});}}catch(_){}
+  try{if(ac&&ac.state==='suspended')ac.resume();}catch(_){}if(ac&&music.on&&music.resume)musicStart();}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAllAudio();else resumeAllAudio();});
+addEventListener('pagehide',pauseAllAudio);addEventListener('pageshow',()=>{if(!document.hidden)resumeAllAudio();});
 function toggleMusic(){music.on=!music.on;writeMusic(music.on);if(music.on)ensureAudio();else musicStop();}
 
 /* ---------- save states (kept in this browser) ---------- */
