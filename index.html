@@ -2463,6 +2463,10 @@ let TUT=null;
 function tutLoad(){if(TUT)return TUT;try{TUT=JSON.parse(localStorage.getItem('salta-shift-tut')||'{}')||{};}catch(_){TUT={};}return TUT;}
 function tutDone(k){const t=tutLoad();if(t[k])return;t[k]=1;try{localStorage.setItem('salta-shift-tut',JSON.stringify(t));}catch(_){}}
 function tileRect(ch){for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(FLOOR_MAP[r][c]===ch)return {x:c*T,y:r*T,w:T,h:T};return null;}
+/* first release day: glow the pairs on the desk, then the customer they're for */
+function releaseHint(){const c=G.customers.find(c=>c.release&&!c.got.length&&(c.state==='wait'||c.state==='queue')&&!c.path.length);if(!c)return null;
+  if(G.hands.includes(relKey(c.size)))return {x:Math.round(c.x)-8,y:Math.round(c.y)-21,w:16,h:23};
+  return tileRect('M');}
 function shelfHint(){const p=G.player;
   const c=G.customers.filter(c=>c.state==='wait'&&c.asked&&stillNeeds(c).some(k=>!G.hands.includes(k))).sort((a,b)=>a.patience-b.patience)[0];if(!c)return null;
   const k=stillNeeds(c).find(k=>!G.hands.includes(k)),it=ITEMS[k],sec=k==='art-5'?'decks':it.parts?'decks':it.section;
@@ -2517,7 +2521,9 @@ function onceHint(){const t=tutLoad(),p=G.player,fl=G.map==='floor',st=G.map==='
   if(G.level>=3&&G.packages>0&&!t.pkgs&&fl)return {x:8*T,y:2*T-3,w:T,h:9};
   return null;}
 function tutTarget(){
-  if(!G||ui!=='play')return null;const once=onceHint();if(once)return once;
+  if(!G||ui!=='play')return null;
+  if(G.level===4&&G.release&&G.map==='floor'){const rh=releaseHint();if(rh)return rh;}
+  const once=onceHint();if(once)return once;
   if(G.level>2)return null;const t=tutLoad();
   if(G.customers.some(c=>c.asked&&c.req&&c.req.length))tutDone('help');
   if(G.hands.length)tutDone('grab');
@@ -3102,7 +3108,7 @@ function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min
   r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
   ctx.restore();}
 function writeDev(v){try{localStorage.setItem('salta-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v135';
+const GAME_VERSION='v136';
 function ageOK(){try{return localStorage.getItem('salta-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
