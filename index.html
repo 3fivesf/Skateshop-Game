@@ -264,6 +264,15 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 .msgbar .callout::after{display:none}
 .msgbar .callout:not([hidden])~.toast{display:none}
 .msgbar .hint{position:static;align-self:center;flex:none;font-size:8px;padding:4px 6px;margin-left:auto;background:rgba(11,12,15,.86)}
+/* phones: give the play area the full width */
+@media (pointer:coarse) and (max-width:560px){
+  body{padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px))}
+  .wrap{gap:4px;padding-block:4px 4px}
+  .hud{height:34px;gap:4px}.hud div{padding:2px 6px}
+  .msgbar{height:26px}.msgbar .toast{font-size:10px}
+  .tray{gap:4px}.tray section{height:47px;padding:3px 6px;gap:1px}.tray .stock{font-size:10px;line-height:1.15;gap:1px 6px}.tickets{font-size:10px;line-height:1.2}.tray section .lbl{font-size:9px}
+  .pad{padding:0 8px 16px}.stick{width:96px;height:96px}.btn{width:50px;height:50px}
+}
 .pow{width:min(32%,130px);aspect-ratio:1;flex:none;background:#d6453d;display:grid;place-items:center;
   clip-path:polygon(50% 0,61% 20%,84% 6%,79% 30%,100% 38%,82% 54%,96% 78%,71% 73%,63% 100%,49% 80%,32% 98%,28% 74%,4% 84%,17% 58%,0 40%,21% 32%,12% 7%,37% 20%);
   animation:powIn .55s cubic-bezier(.2,1.6,.4,1)}
@@ -3088,7 +3097,7 @@ function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min
   r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
   ctx.restore();}
 function writeDev(v){try{localStorage.setItem('salta-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v131';
+const GAME_VERSION='v132';
 function ageOK(){try{return localStorage.getItem('salta-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
@@ -3919,7 +3928,7 @@ function fit(){
   let used=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom),n=0;
   for(const el of wrapEl.children){if(el===screenEl||getComputedStyle(el).display==='none')continue;used+=el.offsetHeight;n++;}
   used+=gap*n;
-  const size=Math.floor(Math.max(180,Math.min(document.documentElement.clientWidth,960,wrapEl.clientHeight-used)));
+  const size=Math.floor(Math.max(180,Math.min(wrapEl.clientWidth,960,wrapEl.clientHeight-used)));
   screenEl.style.width=screenEl.style.height=size+'px';
   screenEl.style.margin='0';screenEl.style.marginLeft=Math.round((wrapEl.clientWidth-size)/2)+'px';
   const mb=$('msgbar');if(mb){mb.style.width=size+'px';mb.style.marginLeft=screenEl.style.marginLeft;}
