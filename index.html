@@ -886,6 +886,7 @@ function drawBubble(x,y,kind){
   if(kind==='!'){R(ctx,bx+4,by+1,2,5,'#d6453d');R(ctx,bx+4,by+7,2,1,'#d6453d');}
   else if(kind==='...'){[2,4,6].forEach(a=>R(ctx,bx+a,by+4,1,1,'#26282e'));R(ctx,bx+8,by+4,1,1,'#26282e');}
   else if(kind==='$'){const g='#2f8f55';R(ctx,bx+4,by+1,1,7,g);R(ctx,bx+3,by+2,4,1,g);R(ctx,bx+3,by+3,1,1,g);R(ctx,bx+3,by+4,4,1,g);R(ctx,bx+6,by+5,1,1,g);R(ctx,bx+3,by+6,4,1,g);}
+  else if(kind==='eyes'){const o=Math.floor(performance.now()/280)%2?2:0;[1,5].forEach(a=>{R(ctx,bx+a,by+4,4,3,'#c9cdd4');R(ctx,bx+a+o,by+4,2,3,'#1d1f24');R(ctx,bx+a,by+2,4,1,'#1d1f24');});R(ctx,bx+1,by+3,1,1,'#1d1f24');R(ctx,bx+8,by+3,1,1,'#1d1f24');}
   else if(kind==='x'){const g='#d6453d';for(let k=0;k<5;k++){R(ctx,bx+3+k,by+2+k,1,1,g);R(ctx,bx+7-k,by+2+k,1,1,g);}}
   else if(kind==='<3'){const g='#e46aa6';R(ctx,bx+2,by+2,2,1,g);R(ctx,bx+6,by+2,2,1,g);R(ctx,bx+1,by+3,8,2,g);R(ctx,bx+2,by+5,6,1,g);R(ctx,bx+3,by+6,4,1,g);R(ctx,bx+4,by+7,2,1,g);}
 }
@@ -1272,7 +1273,9 @@ function updateCustomer(c,dt){
       c.dir=c.kind==='hang'?pick(['left','right','down']):pick(['left','right','up']);}
   }else if(c.state==='idle'){
     c.idleT-=dt;
-    if((c.kind==='hang'&&Math.random()<dt*.15)||(c.kind==='lifter'&&Math.random()<dt*.9))c.dir=pick(['left','right','down','up']);
+    const sus=c.kind==='lifter'&&c.idleT<2.6;c.sus=sus;
+    if(sus)c.dir=['left','right'][Math.floor(c.idleT/.28)%2];
+    else if((c.kind==='hang'&&Math.random()<dt*.15)||(c.kind==='lifter'&&Math.random()<dt*.9))c.dir=pick(['left','right','down','up']);
     if(c.idleT<=0)finishIdle(c);
   }
   if(c.moodT>0)c.moodT-=dt;
@@ -1544,10 +1547,10 @@ function land(p){
 }
 function coNearSkater(){const p=G.player,c=G.co;return !!(c&&c.vis&&c.map===G.map&&p.air<=0&&Math.hypot(c.x-p.x,c.y-p.y)<24&&Math.hypot(p.vx||0,p.vy||0)<55);}
 /* B while holding something: put it back if you're facing the spot it came from */
-function quickPutBack(){const t=target();if(!t||t.kind!=='tile'||G.map!=='floor')return false;const sec=tileSec(t.ch,t.tc);if(!sec)return false;
+function quickPutBack(){const t=target();if(!t||t.kind!=='tile'||G.map!=='floor')return false;const sec=t.ch==='Z'?'art':tileSec(t.ch,t.tc);if(!sec)return false;
   for(let i=G.hands.length-1;i>=0;i--){const h=G.hands[i],it=ITEMS[h];if(!it)continue;
     const fits=h==='art-5'?sec==='decks':it.parts?sec==='decks':it.section===sec;if(!fits)continue;
-    G.hands.splice(i,1);if(it.section!=='art')(it.parts||[h]).forEach(q=>{const s3=ITEMS[q].section;if(G.stock&&G.stock[s3]!=null)G.stock[s3]=Math.min(STOCK_MAX,G.stock[s3]+1);});
+    G.hands.splice(i,1);if(it.section==='art'){blip(400,.08,'square',.04,-120);return toast(h==='art-5'?'Hung the collab deck back on the deck wall.':`Hung the ${it.label} back on the gallery wall.`),true;}(it.parts||[h]).forEach(q=>{const s3=ITEMS[q].section;if(G.stock&&G.stock[s3]!=null)G.stock[s3]=Math.min(STOCK_MAX,G.stock[s3]+1);});
     blip(400,.08,'square',.04,-120);toast(`Put the ${it.label} back.`);return true;}
   return false;}
 function openEmotes(){
@@ -2375,6 +2378,7 @@ function render(){
     if(c.moodT>0&&c.mood)drawBubble(c.x,c.y,c.mood);
     else if(c.state==='wait')drawBubble(c.x,c.y,c.asked?'...':'!');
     else if(c.state==='steal'&&Math.floor(performance.now()/200)%2)drawBubble(c.x,c.y,'x');
+    else if(c.state==='idle'&&c.sus){drawBubble(c.x,c.y,'eyes');const sx=Math.round(c.x)+5,sy=Math.round(c.y)-17+Math.floor(performance.now()/120)%3;R(ctx,sx,sy,2,2,'#7cc6ff');R(ctx,sx,sy-1,1,1,'#7cc6ff');}
     if(c.carry&&c.state==='queue'){R(ctx,Math.round(c.x)+3,Math.round(c.y)-9,6,5,'#1d1f24');R(ctx,Math.round(c.x)+4,Math.round(c.y)-8,4,3,ITEMS[c.req[0]].section==='shoes'?'#f1ede4':'#c08b55');}
     else if(c.state==='queue'&&G.queue[0]===c&&!c.path.length)drawBubble(c.x,c.y,'$');
     if(c.state==='wait'||c.state==='queue'){
@@ -3136,7 +3140,7 @@ function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min
   r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
   ctx.restore();}
 function writeDev(v){try{localStorage.setItem('salta-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v141';
+const GAME_VERSION='v142';
 function ageOK(){try{return localStorage.getItem('salta-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
