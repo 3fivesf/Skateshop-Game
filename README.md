@@ -49,4 +49,4 @@ Everything lives in a single `index.html`: plain JavaScript drawing to a 192×19
 
 ---
 
-Made by [Tim Quinn](https://www.linkedin.com/in/tim-quinn-sf) · Off Top Skateboarding
+Made by Tim Quinn · Off Top Skateboarding
