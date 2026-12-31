@@ -417,7 +417,6 @@ const collabUp=()=>!!(G&&G.level>=6&&!(G.artGone||[]).includes('art-5')&&!G.hand
 const SECTIONS={decks:'Deck wall',shoes:'Shoe wall',tees:'Tee table',hoodies:'Sweatshirt table',hats:'Hat shelf',rack:'Clothing rack',hard:'Hardgoods case',case:'Accessories'};
 const ACC_ORDER=['mag','vinyl','artbook','keys','tool','stick','wax','socks'];
 const orderKeys=keys=>keys.slice().sort((a,b)=>{const ia=ACC_ORDER.indexOf(a),ib=ACC_ORDER.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib);});
-const secName=s2=>s2==='art'?'gallery wall':s2==='party'?'ice buckets':SECTIONS[s2]||s2;
 const TILE_SECTION={D:'decks',S:'shoes',T:'tees',J:'hoodies',Y:'hats',H:'rack',C:'case'};
 const SHORT={decks:'Decks',shoes:'Shoes',tees:'Tees',hoodies:'Sweats',hats:'Hats',rack:'Rack',hard:'Hard',case:'Acc'};
 const TABLE_RECTS=[{ch:'J',x:80,y:80,w:48,h:24,row:5},{ch:'T',x:80,y:124,w:48,h:24,row:8}];
@@ -1526,6 +1525,13 @@ function land(p){
   skateScore(name,Math.round(pts));
 }
 function coNearSkater(){const p=G.player,c=G.co;return !!(c&&c.vis&&c.map===G.map&&p.air<=0&&Math.hypot(c.x-p.x,c.y-p.y)<24&&Math.hypot(p.vx||0,p.vy||0)<55);}
+/* B while holding something: put it back if you're facing the spot it came from */
+function quickPutBack(){const t=target();if(!t||t.kind!=='tile'||G.map!=='floor')return false;const sec=tileSec(t.ch,t.tc);if(!sec)return false;
+  for(let i=G.hands.length-1;i>=0;i--){const h=G.hands[i],it=ITEMS[h];if(!it)continue;
+    const fits=h==='art-5'?sec==='decks':it.parts?sec==='decks':it.section===sec;if(!fits)continue;
+    G.hands.splice(i,1);if(it.section!=='art')(it.parts||[h]).forEach(q=>{const s3=ITEMS[q].section;if(G.stock&&G.stock[s3]!=null)G.stock[s3]=Math.min(STOCK_MAX,G.stock[s3]+1);});
+    blip(400,.08,'square',.04,-120);toast(`Put the ${it.label} back.`);return true;}
+  return false;}
 function openEmotes(){
   const p=G.player,outside=G.map==='floor'&&Math.floor((p.y-3)/T)>=11;
   const opts=[{label:'Hi',value:'hi'},{label:'Take a drink',value:'drink'},{label:'Dance',value:'dance'},{label:outside?'Broom':'Vacuum',value:outside?'broom':'vacuum'},
@@ -2093,10 +2099,8 @@ function handlePresses(){
       if(k==='A'){if(G.player.skate){if(coNearSkater()){G.player.vx=G.player.vy=0;talkCo();}else ollie();}else if(inSkateZone()&&!target())boardDown();else interact();}
       else if(k==='B'&&G.player.skate&&(G.player.air>0||G.player.grinding||G.map==='stock')){spinB();}
       else if(k==='B'){
-        if(G.hands.length){const h=G.hands[G.hands.length-1],it=ITEMS[h];sfx.bad();toast(it.section==='release'?`Put the ${REL.short} back on the desk by the register.`:`Put the ${it.label} back at the ${secName(it.parts?'decks':it.section)}.`,'bad');}
-        else if(G.box){sfx.bad();toast(`Take the box back to the ${TAGS[G.box]} shelf downstairs, or restock the ${SECTIONS[G.box]}.`,'bad');}
-        else if(G.dbox){sfx.bad();toast(`That box goes on the ${TAGS[G.dbox]||'stock'} shelf downstairs.`,'bad');}
-        else if(G.player.walkSkate&&G.player.air<=0){const pl=G.player;pl.walkSkate=false;pl.skate=false;pl.vx=pl.vy=0;toast('Board up.');}
+        if(G.hands.length&&quickPutBack())continue;
+        if(G.player.walkSkate&&G.player.air<=0){const pl=G.player;pl.walkSkate=false;pl.skate=false;pl.vx=pl.vy=0;toast('Board up.');}
         else if(!G.player.skate)openEmotes();
       }
     }
@@ -3098,7 +3102,7 @@ function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min
   r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
   ctx.restore();}
 function writeDev(v){try{localStorage.setItem('salta-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v133';
+const GAME_VERSION='v134';
 function ageOK(){try{return localStorage.getItem('salta-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
