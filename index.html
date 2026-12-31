@@ -3088,7 +3088,7 @@ function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min
   r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
   ctx.restore();}
 function writeDev(v){try{localStorage.setItem('salta-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v130';
+const GAME_VERSION='v131';
 function ageOK(){try{return localStorage.getItem('salta-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
@@ -3174,7 +3174,6 @@ function iFacade(c,dusk,lt){
   c.save();c.beginPath();c.rect(wx,wy,ww,wh);c.clip();
   [[10,14,.32],[30,5,.22],[66,18,.26],[92,6,.18],[118,12,.24],[150,5,.2]].forEach(([o,w,al])=>{c.save();c.translate(wx+o,wy);c.transform(1,0,-.7,1,0,0);c.fillStyle=D?`rgba(255,215,160,${al})`:`rgba(255,255,255,${al})`;c.fillRect(0,0,w,wh);c.restore();});c.restore();
   [wx+40,wx+81,wx+122].forEach(x=>R2(x,wy,3,wh,'#121316'));R2(wx-3,wy-1,ww+6,2,'#121316');R2(wx-3,wy,3,wh,'#121316');R2(wx+ww,wy,4,wh,'#121316');
-  c.save();c.font='italic bold 9px Arial, Helvetica, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#ffffff';c.fillText('Atlas',wx+20,wy+13);c.restore();
   /* black painted brick bulkhead */
   R2(wx-3,wy+wh,ww+7,15,'#151619');for(let y=wy+wh+3;y<101;y+=3){R2(wx-3,y,ww+7,1,'#232529');for(let x=wx+(y%6?0:4);x<wx+ww+4;x+=8)R2(x,y-2,1,2,'#232529');}
   /* sidewalk, two meters, curb, street */
@@ -3225,8 +3224,15 @@ function iScene(c,name,lt,t){
   else if(name==='drop'){iRoom(c,100+lt*4,168,2);for(let k=0;k<6;k++)iPerson(c,IN.looks[k+2],78+k*16,189,'left',0,false);
     iPerson(c,IN.me,58,189,'right',0,false);const k2=Math.min(1,lt/.3);c.fillStyle='#e8955a';c.fillRect(62+Math.round(k2*5),178,9,5);c.fillStyle='#f4f1ea';c.fillRect(62+Math.round(k2*5),180,9,1);
     c.restore();c.save();}
-  else if(name==='drink'){iRoom(c,58+lt*3,162,3,0,stockRoom);const up=Math.floor(lt*3)%2===0;iPerson(c,IN.me,74,174,'left',0,false);
-    c.fillStyle='#d6453d';c.fillRect(67,up?160:165,3,4);c.fillStyle='#e6e8ec';c.fillRect(67,up?160:165,3,1);c.restore();c.save();}
+  else if(name==='drink'){iRoom(c,62+lt*2,164,3,0,stockRoom);const F2=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);},px=72,py=178,sk=IN.me.skin;
+    /* fridge door swings open, grab a can, turn, tip it back, lower it */
+    if(lt<.75){F2(64,161,2,14,'#e6e8ec');F2(64,161,1,14,'#b9bec4');F2(57,163,6,3,'#d6453d');iPerson(c,IN.me,px,py,'left',0,false);if(lt>.35){F2(px-8,py-11,3,2,sk);F2(px-11,py-12,3,4,'#d6453d');F2(px-11,py-12,3,1,'#e6e8ec');}}
+    else{iPerson(c,IN.me,px,py,'down',0,false);const sip=lt>1.05&&lt<1.75,lift=lt<1.05?(lt-.75)/.3:lt<1.75?1:Math.max(0,1-(lt-1.75)/.25);
+      if(sip){F2(px+3,py-11,2,4,sk);F2(px+1,py-14,2,1,'#e6e8ec');F2(px+1,py-13,3,3,'#d6453d');F2(px+2,py-11,3,2,'#d6453d');F2(px-1,py-9,2,1,'rgba(40,20,20,.35)');
+        if(Math.floor(lt*8)%2)F2(px-2,py-16,1,1,'#9fd0dc');}
+      else{const cy=Math.round(py-7-lift*5);F2(px+3,cy+2,2,3,sk);F2(px+3,cy-2,3,4,'#d6453d');F2(px+3,cy-2,3,1,'#e6e8ec');}
+      if(lt>1.8){c.globalAlpha=Math.max(0,1-(lt-1.8)/.3);F2(px-7,py-18,3,2,'#f4f1ea');F2(px-9,py-20,2,2,'#f4f1ea');c.globalAlpha=1;}}
+    c.restore();c.save();}
   else if(name==='sunset'){iFacade(c,true,lt);c.fillStyle='rgba(40,20,50,.18)';c.fillRect(0,0,IW,IH);
     IN.crew.forEach((lk,k)=>{const x=30+lt*46+k*28;iSkater(c,lk,x,110+(k%2)*2,'right',t+k*.4,2,true);});}
   else{iRoom(c,96,113-Math.min(lt,30)*1.2,2,.72);c.restore();c.save();iLogo(c,IW/2,IH/2+2,1,9);c.globalAlpha=.85;iText(c,'A SKATE SHOP GAME',IW/2,IH/2+36,6,'#e7e2d6','SaltaUI');c.globalAlpha=1;}
