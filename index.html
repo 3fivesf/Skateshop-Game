@@ -3108,7 +3108,7 @@ function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min
   r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
   ctx.restore();}
 function writeDev(v){try{localStorage.setItem('salta-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v137';
+const GAME_VERSION='v138';
 function ageOK(){try{return localStorage.getItem('salta-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
@@ -3353,6 +3353,7 @@ function admitLine(){
 function clearParty(){if(!PT)return;const was=PT.wasOn;PT=null;music.party=false;music.bar=0;if(!was){music.on=false;try{musicStop();}catch(_){}}$('goParty').hidden=true;}
 function startShift(n=1){
   clearParty();$('goalbar').hidden=true;
+  {let k=Math.floor(Math.random()*(SONGS.length-1));if(k>=(music.song||0))k++;music.song=k;music.bar=0;music.step=0;}
   ensureAudio();
   G=freshState(n);try{if(n===6)localStorage.setItem('salta-shift-artsold','[]');G.artGone=n>=7?JSON.parse(localStorage.getItem('salta-shift-artsold')||'[]'):[];}catch(_){G.artGone=[];}
   G.viewers=n===6?makeViewers():null;
