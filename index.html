@@ -2581,7 +2581,7 @@ function drawTV(x0,y0,w,h,vid,sc){const t=performance.now()/1000,V=VIDEOS[(vid!=
   R(ctx,x0,y0,w,h,C.sky);let sx=x0-3+Math.floor(ph*(w+6)),lift=0,gy=y0+6;
   if(C.k==='bowl'){R(ctx,x0,y0+2,3,h-2,C.gr);R(ctx,x0+w-3,y0+2,3,h-2,C.gr);R(ctx,x0+3,y0+6,w-6,3,C.gr);R(ctx,x0+3,y0+5,2,1,C.gr);R(ctx,x0+w-5,y0+5,2,1,C.gr);
     const sw=Math.sin(ph*Math.PI*6);sx=x0+Math.round(w/2-1+sw*(w/2-3));lift=Math.round(Math.max(0,Math.abs(sw)-.55)*9);}
-  else if(C.k==='hill'){for(let i=0;i<w;i++)R(ctx,x0+i,y0+3+Math.floor(i*4/w),1,h,C.gr);lift=-(Math.floor((sx-x0)*4/w)-3);}
+  else if(C.k==='hill'){for(let i=0;i<w;i++){const sl=Math.floor(i*3/w);R(ctx,x0+i,y0+5+sl,1,h-5-sl,C.gr);}lift=1-Math.floor(Math.max(0,Math.min(w-1,sx-x0))*3/w);}
   else{R(ctx,x0,gy,w,3,C.gr);
     if(C.k==='ledge'){R(ctx,x0+13,y0+5,7,1,'#c4c9d1');R(ctx,x0+13,y0+6,7,1,'#6b6760');if(sx>x0+9&&sx<x0+23)lift=Math.round(Math.sin((sx-x0-9)/14*Math.PI)*3);}
     else if(C.k==='rail'){R(ctx,x0+10,y0+3,12,1,'#c4c9d1');R(ctx,x0+12,y0+4,1,2,'#8b919c');R(ctx,x0+19,y0+4,1,2,'#8b919c');if(sx>x0+8&&sx<x0+24)lift=3;}
@@ -3108,7 +3108,7 @@ function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min
   r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
   ctx.restore();}
 function writeDev(v){try{localStorage.setItem('salta-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v138';
+const GAME_VERSION='v139';
 function ageOK(){try{return localStorage.getItem('salta-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
