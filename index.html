@@ -904,12 +904,13 @@ function blip(f=660,d=.06,type='square',vol=.04,slide=0){
   o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.linearRampToValueAtTime(f+slide,t+d);
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02);
 }
-const sfx={talk:()=>blip(880,.04),grab:()=>blip(520,.08,'square',.04,260),bad:()=>blip(180,.18,'sawtooth',.04,-60),
+const sfx={talk:()=>blip(880,.04),grab:()=>blip(520,.08,'square',.04,260),bad:()=>{const n=performance.now();if(n-(sfx._b||0)<250)return;sfx._b=n;blip(392,.09,'square',.07,-40);setTimeout(()=>blip(262,.16,'square',.07,-60),120);},
   cash:()=>{blip(988,.07);setTimeout(()=>blip(1319,.16),70);},door:()=>{blip(1175,.09,'triangle',.05);setTimeout(()=>blip(880,.14,'triangle',.05),90);}};
 
 /* ---------- toast ---------- */
 let toastT=0;
-function toast(text,kind=''){toastEl.textContent=HN(text);toastEl.className='toast '+kind;toastEl.hidden=false;toastT=Math.max(2.6,String(text).length/22);
+function toast(text,kind=''){if(kind==='bad')try{sfx.bad();}catch(_){}
+  toastEl.textContent=HN(text);toastEl.className='toast '+kind;toastEl.hidden=false;toastT=Math.max(2.6,String(text).length/22);
   toastEl.style.fontSize='';let fs=parseFloat(getComputedStyle(toastEl).fontSize),g=0;while(toastEl.scrollHeight>toastEl.clientHeight+1&&fs>7&&g++<12){fs-=.5;toastEl.style.fontSize=fs+'px';}}
 
 /* ---------- requests ---------- */
@@ -3097,7 +3098,7 @@ function tripFx(dt){const want=PT&&PT.phase==='party'&&(PT.beers||0)>=2?Math.min
   r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(${p.map((v,i)=>Math.round(p[i]+(g[i]-p[i])*m))},${.35*k})`);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
   ctx.restore();}
 function writeDev(v){try{localStorage.setItem('salta-shift-dev',v?'1':'0');}catch(_){}}
-const GAME_VERSION='v132';
+const GAME_VERSION='v133';
 function ageOK(){try{return localStorage.getItem('salta-shift-age');}catch(_){return null;}}
 function renderAgeGate(){
   overlay.innerHTML=`<h2>18<span>+</span></h2><p>Strong language, drinking and smoking.</p>
